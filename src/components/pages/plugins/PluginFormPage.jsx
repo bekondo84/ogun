@@ -279,9 +279,9 @@ export default function PluginFormPage({erpTemplate}) {
 
   const handleOnAction = async(metadata, data, action) => {
     //console.log('Custom user action detected ---------------')
-
+    //const message_text = action.confirmMessage ?  :
     if (action.askconfirmation == true) {
-        const isConfirmed = await modal({title: t('action_confirm'), message: t('action_confirm_message'), variant: "warning", confirmText: t('confirmation_btn'), cancelText: t('close_btn'), showCancel: true});
+        const isConfirmed = await modal({title: t('action_confirm'), message: action.confirmMessage || t('action_confirm_message'), variant: "warning", confirmText: t('confirmation_btn'), cancelText: t('close_btn'), showCancel: true});
         if (!isConfirmed) return;
     }//Show the conformation dialog if requiered
 

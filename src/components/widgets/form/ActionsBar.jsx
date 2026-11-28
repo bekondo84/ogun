@@ -12,24 +12,32 @@ export default function ActionsBar ({
     return (
         <div className="flex items-center gap-1.5">
             {actions?.map((action, index) => {
-                const Icon = icons[action.icon] ?? null;
-                const key = String(action.color || "").toLowerCase().trim();
-        
-                return (
+            const Icon = icons[action.icon] ?? null;
+            const colorKey = String(action?.color || "").toLowerCase().trim();
+            const filled = isFilled(colorKey);
+
+            return (
                 <Button
-                    key={action.code ?? action.name ?? index}
-                    type="button"
-                    onClick={() => onAction(metadata, item, action)}
-                    size="sm"
-                    className={`h-auto py-1.5 px-3 flex flex-col items-center justify-center gap-1 border font-medium text-[11px] leading-none rounded shadow-sm transition-colors cursor-pointer ${isFilled(key) ? getFilledButtons(key) : DEFAULT_BTN}`}
+                key={action.code ?? action.name ?? index}
+                type="button"
+                onClick={() => onAction(metadata, item, action)}
+                className={`h-10 px-3 inline-flex flex-row items-center justify-center gap-2 border font-medium text-xs leading-none rounded shadow-sm transition-colors cursor-pointer ${
+                    filled ? getFilledButtons(colorKey) : DEFAULT_BTN
+                }`}
                 >
-                    {Icon && <Icon 
-                        style={!isFilled (key) && isRawCss (key) ? { color: action.color } : undefined}
-                        className={`h-3.5 w-3.5 shrink-0 ${isFilled(key) ? "text-white" : getIconColor(key) || "text-slate-400 dark:text-slate-500"}`}
-                     />}
-                    <span className="truncate">{action.name}</span>
+                {Icon && (
+                    <Icon
+                    style={!filled && isRawCss(colorKey) ? { color: action.color } : undefined}
+                    className={`h-4 w-4 shrink-0 ${
+                        filled
+                        ? "text-white"
+                        : getIconColor(colorKey) || "text-slate-400 dark:text-slate-500"
+                    }`}
+                    />
+                )}
+                <span className="truncate max-w-[120px]">{action.name}</span>
                 </Button>
-                );
+            );
             })}
         </div>
     )
