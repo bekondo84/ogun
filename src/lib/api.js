@@ -58,7 +58,7 @@ api.interceptors.response.use(
          break;
        case 500: 
          await triggerGlobalModal({
-              title: "Erreur Serveur (500)",
+              title: "Erreur Système (500)",
               message: serverMessage,
               variant: "danger",
               confirmText: "Fermer",
@@ -69,7 +69,25 @@ api.interceptors.response.use(
           description: "Un problème technique est survenu côté serveur. Réessayez plus tard.",
         });*/
         break;
-       case 204 :
+       case 204 | 200 :
+          break;
+        case 501 :
+          await triggerGlobalModal({
+              title: "Alerte",
+              message: serverMessage || "La fonctionnalité est indisponible ou n'est pas encore implémentée",
+              variant:"warning",
+              confirmText: "Fermer",
+              showCancel:false
+          })
+          break;
+        case 502 :
+          await triggerGlobalModal({
+              title: "Infor",
+              message: serverMessage || "Impossible d'appliquer l'action sélectionnée",
+              variant:"info",
+              confirmText: "Fermer",
+              showCancel:false
+          })
           break;
        default:
           toast.error("Erreur de connexion", {

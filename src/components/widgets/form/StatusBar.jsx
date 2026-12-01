@@ -41,7 +41,7 @@ export default function StatusBar({
     if (typeof metadata?.showStatusBar === "boolean") {
       setShow(metadata.showStatusBar);
     }
-  }, [metadata]);
+  }, [metadata, data]);
 
   if (!show || states.length === 0) {
     return null;

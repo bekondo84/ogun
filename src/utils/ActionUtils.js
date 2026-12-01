@@ -61,7 +61,7 @@ export const executeNavigate = async(
                   class: meta.type,
                   data: data
               })
-        setDataFn(response.data)
+        setDataFn({...response.data});
         setAllowedViewsFn('view')
         setSnapshotstoreFn(updateSystemSnapshapsFn(snapshotstore, meta.formViewTitle, meta, null, [], 'view'))
     } finally {
@@ -89,7 +89,8 @@ export const executeAction = async(metadata, action, data, isLoadinFn, setDataFn
                   toast.success(t('notification'), {
                         description: t('notification_success')
                   });
-          setDataFn(response.data)
+         // console.log('-------------------------- '+JSON.stringify(response.data))
+          setDataFn({...response.data});
     } finally {
        isLoadinFn(false)
     }

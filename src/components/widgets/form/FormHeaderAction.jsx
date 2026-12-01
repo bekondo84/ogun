@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next"
 import { getFormFields, visible } from "@/utils/FormUtils"
 import StatusBar from "./StatusBar"
 import ActionsBar from "./ActionsBar"
+import { data } from "react-router-dom"
 
 export default function FormHeaderAction ({
        metadata, 
@@ -53,7 +54,7 @@ export default function FormHeaderAction ({
            setWorkflowactions(actions.filter(act => act.position=='workflow' && visible(fields, act.visibleWhen, item)));
            setCustomactions(actions.filter(act => act.position=='actions' && visible(fields, act.visibleWhen, item)));
         }
-    }, [actions]);
+    }, [actions, item]);
 
     useEffect(() => {
        //console.log('+++++++++++++++++++++++++++ '+JSON.stringify(customactions))
