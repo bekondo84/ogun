@@ -23,7 +23,7 @@ export default function TableView({
   const [activecolumns, setActivecolumns] = useState([])
 
   useEffect(() => {
-    const visibleCols = columns?.filter(col => col.show) || []
+    const visibleCols = [...columns?.filter(col => col.show == true) || []]
     setActivecolumns(visibleCols)
     if (metadata?.typeCode && visibleCols.length > 0) {
       buildSelectValues(visibleCols)

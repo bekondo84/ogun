@@ -77,7 +77,7 @@ export const executeNavigate = async(
  * @param {*} setDataFn 
  * @param {*} toast 
  */
-export const executeAction = async(metadata, action, data, isLoadinFn, setDataFn, toast, t) => {
+export const executeAction = async(metadata, action, data, isLoadinFn, setDataFn, toast, t, modal) => {
   try {
           isLoadinFn(true)
           const response = await executedPostMethod(action.action, action.method, {
@@ -86,11 +86,25 @@ export const executeAction = async(metadata, action, data, isLoadinFn, setDataFn
                           class: metadata.type,
                           typeCode:metadata.typeCode
                   })
-                  toast.success(t('notification'), {
-                        description: t('notification_success')
-                  });
+            
+                  if (response.return_message) {
+                       await modal({
+                            title: t('action_result'),
+                            message: response.return_message,
+                            variant: response.return_message_type | 'info',
+                            confirmText: t('close_btn'),
+                            showCancel: false // Masque le bouton annuler (style simple alerte OK)
+                        });
+                  } else {
+                        toast.success(t('notification'), {
+                            description: t('notification_success')
+                     });
+                  }
          // console.log('-------------------------- '+JSON.stringify(response.data))
-          setDataFn({...response.data});
+          if (setDataFn) {
+              setDataFn({...response.data});
+          }
+
     } finally {
        isLoadinFn(false)
     }

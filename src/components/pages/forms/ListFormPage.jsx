@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import { executedPostMethod } from "@/axios/DataService"
 import { toast } from "sonner"
 import { loadColumnsSettings } from "@/utils/FormUtils"
+import { executeAction } from "@/utils/ActionUtils"
 
 export default function ListDataModule({
   predicates,
@@ -102,34 +103,13 @@ export default function ListDataModule({
               });
               return
     }
-    if (selectedIds == null || selectedIds.length <= 0) {
-          await modal({
-                title: t('nodata_selected'),
-                message: t('nodata_selected_message'),
-                variant: "warning",
-                confirmText: t('close_btn'),
-                showCancel: false // Masque le bouton annuler (style simple alerte OK)
-              });
-              return
-    }
-     setIsLoading(true)
+    if (action.askconfirmation == true) {
+        const isConfirmed = await modal({title: t('action_confirm'), message: action.confirmMessage || t('action_confirm_message'), variant: "warning", confirmText: t('confirmation_btn'), cancelText: t('close_btn'), showCancel: true});
+        if (!isConfirmed) return;
+    }//Show the conformation dialog if requiered
+    setIsLoading(true)
     try {
-        var data = []
-
-        for (var i in selectedIds) {
-            data.push(items[i])
-        }
-        //execution de l'action associée
-         
-        const response = await executedPostMethod(action.action, action.method, {
-                data: data,
-                plugin: null,
-                class: meta.type,
-                typeCode:meta.typeCode
-        })
-        toast.success(t('notification'), {
-              description: t('notification_success')
-        });
+       await executeAction(meta, action, data, setIsLoading, null, toast, t, modal);
     } finally {
        setIsLoading(false)
     }

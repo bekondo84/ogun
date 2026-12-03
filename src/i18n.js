@@ -76,7 +76,8 @@ const resources = {
       day_lb:"Jour",
       week_lb:"Semaine",
       month_lb: "Mois",
-      year_lb: "Année"
+      year_lb: "Année",
+      action_result:"Résultat de l'opération"
     }
   },
   en: {

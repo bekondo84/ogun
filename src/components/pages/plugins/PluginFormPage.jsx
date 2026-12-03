@@ -286,7 +286,7 @@ export default function PluginFormPage({erpTemplate}) {
     }//Show the conformation dialog if requiered
 
      if (action.type == 'execute') {
-         await executeAction(metadata, action, data, setIsLoading, setData, toast, t)
+         await executeAction(metadata, action, data, setIsLoading, setData, toast, t, modal)
      } else if (action.type == 'navigate') {
          await executeNavigate(action, data, setMetadata, setEditMode, setViewMode, setAllowedViews, setSnapshotstore, updateSystemSnapshaps, snapshotstore, setData, setIsLoading, toast)
           setEditMode('C')
