@@ -21,7 +21,7 @@ export default function ActionsBar ({
                 key={action.code ?? action.name ?? index}
                 type="button"
                 onClick={() => onAction(metadata, item, action)}
-                className={`h-10 px-3 inline-flex flex-row items-center justify-center gap-2 border font-medium text-xs leading-none rounded shadow-sm transition-colors cursor-pointer ${
+                className={`h-10 px-3 inline-flex flex-row items-center justify-center gap-2 border font-medium text-xs leading-normal rounded shadow-sm transition-colors cursor-pointer ${
                     filled ? getFilledButtons(colorKey) : DEFAULT_BTN
                 }`}
                 >
