@@ -50,7 +50,7 @@ export default function LoginPage() {
                   }
             });
         }
-    console.log('LoginPage.sessionSettings --------------------- '+JSON.stringify(settings))
+    //console.log('LoginPage.sessionSettings --------------------- '+JSON.stringify(settings))
   }
 
   const handleSubmit = (e) => {

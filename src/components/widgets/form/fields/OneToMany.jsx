@@ -117,11 +117,11 @@ export default function OneToMany({ field, value = [], onChange, disabled }) {
     <div className="flex flex-col w-full space-y-2.5">
       {/* Barre d'outils supérieure */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-2 dark:border-slate-800">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <FieldLabel id={field.fieldName} label={field.label} required={field.mandatory} />
 
           {safeValue.length > 0 && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--brand-soft)] dark:bg-[var(--brand-soft-dark)] text-[var(--brand-primary)] dark:text-[var(--brand-primary-dark)] transition-colors">
+            <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--brand-soft)] dark:bg-[var(--brand-soft-dark)] text-[var(--brand-primary)] dark:text-[var(--brand-primary-dark)] transition-colors">
               {safeValue.length}
             </span>
           )}

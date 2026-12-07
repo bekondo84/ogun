@@ -77,7 +77,9 @@ const resources = {
       week_lb:"Semaine",
       month_lb: "Mois",
       year_lb: "Année",
-      action_result:"Résultat de l'opération"
+      action_result:"Résultat de l'opération",
+      plugin_open_btn:"Ouvrir",
+      plugin_install:""
     }
   },
   en: {
