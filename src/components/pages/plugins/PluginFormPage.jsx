@@ -18,6 +18,7 @@ import { loadDashboardMenu, loadMetaMenu } from "@/utils/PluginUtils"
 import ogunLogoImage from "@/assets/ogun.png"
 import PluginSidebar from "@/components/widgets/plugins/PluginSidebar"
 import CalendarPage from "../calendar/CalendarPage"
+import KanbanBoard from "../kaban/KanbanBoard"
 
 export default function PluginFormPage({erpTemplate}) {
   const { id } = useParams()
@@ -455,8 +456,7 @@ export default function PluginFormPage({erpTemplate}) {
                            allowedViews={allowedViews}
                            events={events}
                            onAddEvent={addEvent}/>
-                    ):
-                    viewMode !== "view" ? (
+                    ): viewMode !== "view" ? (
                         <ListFormPage
                           predicates={predicates}
                           setPredicates={setPredicates} 

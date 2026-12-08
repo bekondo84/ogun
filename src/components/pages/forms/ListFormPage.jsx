@@ -7,6 +7,7 @@ import { executedPostMethod } from "@/axios/DataService"
 import { toast } from "sonner"
 import { loadColumnsSettings } from "@/utils/FormUtils"
 import { executeAction } from "@/utils/ActionUtils"
+import KanbanBoard from "../kaban/KanbanBoard"
 
 export default function ListDataModule({
   predicates,
@@ -167,11 +168,12 @@ export default function ListDataModule({
             onRowClick={(id) => onSelected(id)}
           />
         ) : (
-          <KanbanView
-            data={items}
-            selectedIds={selectedIds}
-            onToggleSelectRow={(id) => setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
-            onCardClick={(id) => onSelected(id)}
+          <KanbanBoard
+            metadata={metadata}
+            items={items}
+            onSelectItem={onSelected}
+            onCreateItem={() => alert('Create action detected')}
+            onStatusChange={() => alert('Status change detected')}
           />
         )}
       </main>

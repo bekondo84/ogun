@@ -36,6 +36,7 @@ api.interceptors.response.use(
     const data = error?.response?.data
     const status = error?.response?.status;
     const serverMessage = data?.message;
+    const title = data?.title;
     //console.log('-------- api.js -------------------'+status+'  --------- '+JSON.stringify(error?.response))
     switch(status) {
        case 401 : //Unauthirized (session expirée ou mauvais token)
@@ -58,7 +59,7 @@ api.interceptors.response.use(
          break;
        case 500: 
          await triggerGlobalModal({
-              title: "Erreur Système (500)",
+              title: title || "Erreur Système (500)",
               message: serverMessage,
               variant: "danger",
               confirmText: "Fermer",
@@ -73,7 +74,7 @@ api.interceptors.response.use(
           break;
         case 501 :
           await triggerGlobalModal({
-              title: "Alerte",
+              title: title || "Error Système (501)",
               message: serverMessage || "La fonctionnalité est indisponible ou n'est pas encore implémentée",
               variant:"warning",
               confirmText: "Fermer",
@@ -82,7 +83,7 @@ api.interceptors.response.use(
           break;
         case 502 :
           await triggerGlobalModal({
-              title: "Infor",
+              title: title || "Error Système (501)",
               message: serverMessage || "Impossible d'appliquer l'action sélectionnée",
               variant:"info",
               confirmText: "Fermer",
