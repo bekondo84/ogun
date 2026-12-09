@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next"
 import { executedPostMethod } from "@/axios/DataService"
 import { toast } from "sonner"
 import { loadColumnsSettings } from "@/utils/FormUtils"
-import { executeAction } from "@/utils/ActionUtils"
+import { executeAction, executeDraggedAction } from "@/utils/ActionUtils"
 import KanbanBoard from "../kaban/KanbanBoard"
 
 export default function ListDataModule({
@@ -118,6 +118,34 @@ export default function ListDataModule({
     
   }
 
+  /**
+   * Handle drag and drop event
+   * @param {*} item 
+   * @param {*} column 
+   */
+  const handleStatusChange = async(item, column, action) => {
+      if (action.type !== 'execute') {
+            await modal({
+                title: t('unauthorize_action'),
+                message: t('unauthorize_action_message'),
+                variant: "warning",
+                confirmText: t('close_btn'),
+                showCancel: false // Masque le bouton annuler (style simple alerte OK)
+              });
+              return
+    }
+    if (action.askconfirmation == true) {
+        const isConfirmed = await modal({title: t('action_confirm'), message: action.confirmMessage || t('action_confirm_message'), variant: "warning", confirmText: t('confirmation_btn'), cancelText: t('close_btn'), showCancel: true});
+        if (!isConfirmed) return;
+    }//Show the conformation dialog if requiered
+    setIsLoading(true)
+    try {
+       await executeDraggedAction(metadata, action, item, column.code, setIsLoading, null, toast, t, modal);
+    } finally {
+       setIsLoading(false)
+    }
+  }
+
   return (
     <div className="min-h-screen w-full bg-slate-50 dark:bg-slate-950 flex flex-col antialiased">
       <DataControls
@@ -171,9 +199,10 @@ export default function ListDataModule({
           <KanbanBoard
             metadata={metadata}
             items={items}
+            onAction={handleOnAction}
             onSelectItem={onSelected}
             onCreateItem={() => alert('Create action detected')}
-            onStatusChange={() => alert('Status change detected')}
+            onStatusChange={handleStatusChange}
           />
         )}
       </main>

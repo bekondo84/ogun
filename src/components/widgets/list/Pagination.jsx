@@ -4,6 +4,7 @@ import AllowedViews from "@/components/pages/AllowViews"
 
 
 export default function Pagination ({
+    metadata,
     currentPage=1,
     totalPages,
     allowedViews,
@@ -25,7 +26,10 @@ export default function Pagination ({
             </button>
           </div>
         </div>
-        <AllowedViews viewMode={viewMode} setViewMode={setViewMode} allowedViews={allowedViews}/>
+        <AllowedViews
+            metadata={metadata}
+            viewMode={viewMode} 
+            setViewMode={setViewMode} />
       </div>
 
     )

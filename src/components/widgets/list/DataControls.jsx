@@ -95,6 +95,7 @@ export default function DataControls({
       {/* SECTION 3 : Pagination & Mode de vue */}
       {true && (
           <Pagination 
+          metadata={metadata}
           currentPage={currentPage} 
           totalPages={totalPages} 
           allowedViews={allowedViews} 

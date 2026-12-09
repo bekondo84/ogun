@@ -127,7 +127,7 @@ export const refreshBreadcrumbs = (snapshaps) => {
     for (var snap in snapshaps) {
         breadcrumbs.push({
             key: snap,
-            label: snapshaps[snap].label
+            label: snapshaps[snap]?.label
         })
     }
 

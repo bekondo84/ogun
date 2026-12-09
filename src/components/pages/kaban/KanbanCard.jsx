@@ -1,154 +1,189 @@
-import React, { useEffect, useMemo, useState } from "react"
-import { Calendar, User, GripVertical } from "lucide-react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
+import { GripVertical, MoreHorizontal, icons } from "lucide-react"
 import { download } from "@/axios/DataService"
-
-const IMAGE_FIELD_NAMES = [
-  "imageUrl",
-  "image_url",
-  "image",
-  "avatar",
-  "photo",
-  "logo",
-  "thumbnail",
-  "picture",
-]
+import {
+  getFilledButtons,
+  getIconColor,
+  isFilled,
+  isRawCss,
+} from "@/utils/ColorUtils"
+import { visible } from "@/utils/FormUtils"
 
 export default function KanbanCard({
   item,
   metadata,
+  accentColor: columnAccentColor,
   onDragStart,
   onDragEnd,
   onClick,
+  onAction, // Callback : (metadata, item, action) => ...
 }) {
-  const [kaban, setKaban] = useState(null)
-  const [resolvedImageUrl , setResolvedImageUrl] =useState(null)
+  const [resolvedImageUrl, setResolvedImageUrl] = useState(null)
   const [imgError, setImgError] = useState(false)
-  const [titleField, setTitleField] = useState(null)
-  const [subtitleField, setSubtitleField]=useState(null)
-  const [metaFields , setMetaFields] = useState([])
-  const [statusField, setStatusField]=useState(null)
-  const [imageLayout, setImageLayout] = useState("thumbnail")
-  const [draggable, setDraggable]=useState(true)
-  const [accentColor, setAccentColor] = useState("var(--brand-primary)")
-  //const statusField = metadata?.statusField || "state"
+  const [menuOpen, setMenuOpen] = useState(false)
+ // const [fields, setFields] = useState([])
+  const menuRef = useRef(null)
 
-  const downloadFile = async(value) => {
-        if (!value) {
-            setResolvedImageUrl(null)
-            return
-        }
-console.log('--------------------------'+JSON.stringify(value))
-        let objectUrl = await download(value)
-        setResolvedImageUrl(objectUrl)
-        return () => {
-            if (objectUrl) URL.revokeObjectURL(objectUrl)
-        }
-  }  
-
+  // Ferme le menu déroulant d'actions au clic extérieur
   useEffect(() => {
-     const kabanView = metadata?.kabanView
-     
-     if (kabanView) {
-          setKaban(kabanView)
-          setTitleField(kabanView.titleField)
-          setSubtitleField(kabanView.subtitleField)
-          setMetaFields([...kabanView.extraFields])
+    if (!menuOpen) return
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [menuOpen])
 
-          if (kabanView.imageField !== null && kabanView.imageField !== "") {
-               const image = item[kabanView.imageField]
-               if (image) {
-                   setResolvedImageUrl(downloadFile (image.url))
-               }               
-          }
-          if (kabanView.imageLayout !== null && kabanView.imageLayout !== "") {
-               setImageLayout(kabanView.imageLayout == 'cover' ? 'cover' : 'thumbnail')
-          }
-          setDraggable(Boolean(kabanView.draggable))
-          //console.log('------------ **** '+kabanView.colorField)
-          if (kabanView.colorField !== null && kabanView.colorField !== "") {
-            setAccentColor(item[kabanView.colorField] || kabanView.colorField)
-          }
-     }
-     
-  }, metadata)
+  // 1. Extraction synchrone de la configuration Kanban et des actions
+  const {
+    titleField,
+    subtitleField,
+    metaFields,
+    rawImageSource,
+    imageLayout,
+    draggable,
+    cardAccentColor,
+    cardActions,
+  } = useMemo(() => {
+    const kabanView = metadata?.kabanView || {}
+    const statusField = kabanView.statusField || metadata?.statusField || "state"
+    const fields = metadata?.listView?.columns
+    
+    const extras = Array.isArray(kabanView.extraFields)
+      ? kabanView.extraFields
+      : []
 
-  /** 
-  // 1. Détection du champ image et des champs texte visibles
-  const { resolvedImageUrl, titleField, subtitleField, metaFields } = useMemo(() => {
-    const kabanView = metadata.kabanView
-    setKaban(kaban)
-    const allColumns = metadata?.listView?.columns || metadata?.fields || []
+    // Source image (chaîne URL ou objet { url })
+    let imgSource = null
+    if (kabanView.imageField && item) {
+      const rawImg = item[kabanView.imageField]
+      imgSource =
+        typeof rawImg === "object" && rawImg !== null
+          ? rawImg.url ?? rawImg.path ?? rawImg.src ?? null
+          : rawImg
+    }
 
-    // Recherche du champ image dans les métadonnées
-    const explicitImageFieldName =
-      metadata?.kanban?.imageField || metadata?.imageField
+    // Couleur : champ dynamique de l'item > couleur fixe XML > couleur colonne > thème
+    const customColor =
+      kabanView.colorField && item?.[kabanView.colorField]
+        ? item[kabanView.colorField]
+        : kabanView.colorField || columnAccentColor || "var(--brand-primary)"
 
-    const imageCol =
-      allColumns.find((f) => f.fieldName === explicitImageFieldName) ||
-      allColumns.find(
-        (f) =>
-          f.kanbanImage ||
-          String(f.type || "").toLowerCase() === "image" ||
-          IMAGE_FIELD_NAMES.includes(f.fieldName)
-      )
+    // Extraction des actions configurées sur la vue Kanban (supporte Array ou wrapper JAXB)
+    const rawActionsContainer = kabanView.actions
+    const rawActions = Array.isArray(rawActionsContainer)
+      ? rawActionsContainer
+      : Array.isArray(rawActionsContainer?.actions)
+      ? rawActionsContainer.actions
+      : Array.isArray(rawActionsContainer?.action)
+      ? rawActionsContainer.action
+      : []
 
-    const imageFieldName = explicitImageFieldName || imageCol?.fieldName
+    // Filtrage optionnel selon l'état courant de l'item (ex: visibleStates="draft,confirmed")
+    const rawItemState = item?.[statusField]
+    const currentStateCode =
+      typeof rawItemState === "object" && rawItemState !== null
+        ? rawItemState.code ?? rawItemState.id
+        : rawItemState
 
-    // Extraction de l'URL (prop directe > champ détecté dans item)
-    const rawImg =
-      imageUrl ?? (imageFieldName ? item?.[imageFieldName] : null)
-    const finalUrl =
-      typeof rawImg === "object" && rawImg !== null
-        ? rawImg.url ?? rawImg.src ?? rawImg.path ?? null
-        : rawImg
-
-    // Filtrage des colonnes visibles en excluant le statut ET le champ image
-    const visibleFields = allColumns.filter(
-      (f) =>
-        f.show !== false &&
-        String(f.show).toLowerCase() !== "false" &&
-        f.fieldName !== statusField &&
-        f.fieldName !== imageFieldName
-    )
-
-    // Champ titre
-    const title = kaban?.titleField
-
-    const remaining = visibleFields.filter((f) => f.fieldName !== title?.fieldName)
-    const subtitle = kaban?.subtitleField
-    const extras = remaining.slice(1, 4)
+    const filteredActions = rawActions.filter((act) => visible(fields, act.visibleWhen, item))
 
     return {
-      resolvedImageUrl: finalUrl ? String(finalUrl).trim() : null,
-      titleField: title,
-      subtitleField: subtitle,
+      titleField: kabanView.titleField || null,
+      subtitleField: kabanView.subtitleField || null,
       metaFields: extras,
+      rawImageSource: imgSource ? String(imgSource).trim() : null,
+      imageLayout: kabanView.imageLayout === "cover" ? "cover" : "thumbnail",
+      draggable: kabanView.draggable !== false,
+      cardAccentColor: customColor,
+      cardActions: filteredActions,
     }
-  }, [metadata, item, imageUrl, statusField])
-  */
+  }, [metadata, item, columnAccentColor])
 
-  
-  // Réinitialise l'erreur si l'URL change
+ 
+  // 2. Téléchargement asynchrone de l'image avec révocation Blob
   useEffect(() => {
+    let isMounted = true
+    let createdObjectUrl = null
+
     setImgError(false)
-  }, [resolvedImageUrl])
+
+    if (!rawImageSource) {
+      setResolvedImageUrl(null)
+      return
+    }
+
+    if (/^(https?:\/\/|data:|blob:)/i.test(rawImageSource)) {
+      setResolvedImageUrl(rawImageSource)
+      return
+    }
+
+    const fetchImage = async () => {
+      try {
+        const objectUrl = await download(rawImageSource)
+        if (isMounted) {
+          createdObjectUrl = objectUrl
+          setResolvedImageUrl(objectUrl)
+        } else if (objectUrl) {
+          URL.revokeObjectURL(objectUrl)
+        }
+      } catch {
+        if (isMounted) {
+          setResolvedImageUrl(null)
+          setImgError(true)
+        }
+      }
+    }
+
+    fetchImage()
+
+    return () => {
+      isMounted = false
+      if (createdObjectUrl) {
+        URL.revokeObjectURL(createdObjectUrl)
+      }
+    }
+  }, [rawImageSource])
 
   const hasValidImage = Boolean(resolvedImageUrl) && !imgError
 
   const formatFieldValue = (rawVal) => {
     if (rawVal === null || rawVal === undefined || rawVal === "") return null
     if (typeof rawVal === "object") {
-      return rawVal.name ?? rawVal.libelle ?? rawVal.label ?? rawVal.code ?? rawVal.id
+      return (
+        rawVal.name ??
+        rawVal.libelle ??
+        rawVal.label ??
+        rawVal.code ??
+        rawVal.id ??
+        null
+      )
     }
     if (typeof rawVal === "boolean") {
       return rawVal ? "Oui" : "Non"
     }
     return String(rawVal)
   }
-// console.log('---------------------'+titleField+' ----------- '+subtitleField)
+
   const titleValue =
-    formatFieldValue(item?.[titleField]) || `#${item?.id ?? ""}`
-  const subtitleValue = formatFieldValue(item?.[subtitleField])
+    formatFieldValue(titleField ? item?.[titleField] : null) ||
+    `#${item?.id ?? ""}`
+  const subtitleValue = formatFieldValue(
+    subtitleField ? item?.[subtitleField] : null
+  )
+
+  // Sépare les 2 actions principales du menu de débordement
+  const primaryActions = cardActions.slice(0, 2)
+  const overflowActions = cardActions.slice(2)
+
+  const triggerAction = (e, action) => {
+    e.stopPropagation()
+    setMenuOpen(false)
+    
+    onAction?.(metadata, item, action)
+  }
 
   return (
     <article
@@ -156,11 +191,11 @@ console.log('--------------------------'+JSON.stringify(value))
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onClick}
-      className="group relative overflow-hidden rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:shadow-md hover:border-[var(--brand-primary)]/40 dark:hover:border-[var(--brand-primary-dark)]/40 transition-all duration-150 cursor-pointer select-none"
+      className="group relative rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:shadow-md hover:border-[var(--brand-primary)]/40 dark:hover:border-[var(--brand-primary-dark)]/40 transition-all duration-150 cursor-pointer select-none"
     >
-      {/* CAS 1A : Image en mode bannière supérieure ("cover") */}
+      {/* Image en mode bannière ("cover") */}
       {hasValidImage && imageLayout === "cover" && (
-        <div className="relative h-28 w-full overflow-hidden bg-slate-100 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800">
+        <div className="relative h-28 w-full overflow-hidden rounded-t-lg bg-slate-100 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800">
           <img
             src={resolvedImageUrl}
             alt={titleValue}
@@ -174,7 +209,6 @@ console.log('--------------------------'+JSON.stringify(value))
       <div className="p-3">
         {/* En-tête : Vignette optionnelle + Titre/Sous-titre + Poignée Drag */}
         <div className="flex items-start gap-2.5">
-          {/* CAS 1B : Image en mode vignette carrée compacte ("thumbnail" - style Odoo) */}
           {hasValidImage && imageLayout !== "cover" && (
             <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-800">
               <img
@@ -187,7 +221,6 @@ console.log('--------------------------'+JSON.stringify(value))
             </div>
           )}
 
-          {/* Bloc Titre & Sous-titre (occupe toute la largeur si pas d'image) */}
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-snug line-clamp-2 group-hover:text-[var(--brand-primary)] dark:group-hover:text-[var(--brand-primary-dark)] transition-colors">
@@ -217,7 +250,7 @@ console.log('--------------------------'+JSON.stringify(value))
               return (
                 <span
                   key={field}
-                  title={item[field]}
+                  title={val}
                   className="inline-flex items-center gap-1 max-w-full rounded-md px-1.5 py-0.5 text-[10px] font-medium bg-slate-100/90 dark:bg-slate-800 text-slate-600 dark:text-slate-300 leading-normal"
                 >
                   <span className="truncate">{val}</span>
@@ -226,12 +259,121 @@ console.log('--------------------------'+JSON.stringify(value))
             })}
           </div>
         )}
+
+        {/* Section Actions configurables depuis metadata.kabanView.actions */}
+        {cardActions.length > 0 && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-1.5"
+          >
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              {primaryActions.map((action, idx) => {
+                const Icon = action.icon ? icons[action.icon] : null
+                const colorKey = String(action?.color || "")
+                  .toLowerCase()
+                  .trim()
+                const filled = isFilled(colorKey)
+                const label = action.label || action.name
+
+                return (
+                  <button
+                    key={action.code ?? action.name ?? idx}
+                    type="button"
+                    title={label}
+                    onClick={(e) => triggerAction(e, action)}
+                    className={`h-6 px-2 inline-flex items-center gap-1 rounded-md border text-[11px] font-medium leading-normal transition-colors cursor-pointer shrink-0 ${
+                      filled
+                        ? getFilledButtons(colorKey)
+                        : "border-slate-200/90 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-[var(--brand-primary)] dark:hover:border-[var(--brand-primary-dark)] hover:text-[var(--brand-primary)] dark:hover:text-[var(--brand-primary-dark)] hover:bg-[var(--brand-soft)] dark:hover:bg-[var(--brand-soft-dark)]"
+                    }`}
+                  >
+                    {Icon && (
+                      <Icon
+                        style={
+                          !filled && isRawCss(colorKey)
+                            ? { color: action.color }
+                            : undefined
+                        }
+                        className={`h-3 w-3 shrink-0 ${
+                          filled
+                            ? "text-white"
+                            : getIconColor(colorKey) ||
+                              "text-[var(--brand-primary)] dark:text-[var(--brand-primary-dark)]"
+                        }`}
+                      />
+                    )}
+                    {label && (
+                      <span className="whitespace-nowrap leading-normal">
+                        {label}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Menu déroulant pour les actions secondaires (au-delà de 2) */}
+            {overflowActions.length > 0 && (
+              <div ref={menuRef} className="relative shrink-0">
+                <button
+                  type="button"
+                  aria-label="Plus d'actions"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setMenuOpen((prev) => !prev)
+                  }}
+                  className="flex h-6 w-6 items-center justify-center rounded-md border border-transparent text-slate-500 dark:text-slate-400 hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[var(--brand-primary)] dark:hover:text-[var(--brand-primary-dark)] transition-colors cursor-pointer"
+                >
+                  <MoreHorizontal className="h-3.5 w-3.5" />
+                </button>
+
+                {menuOpen && (
+                  <div className="absolute right-0 bottom-7 z-30 min-w-[150px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1 shadow-lg">
+                    {overflowActions.map((action, idx) => {
+                      const Icon = action.icon ? icons[action.icon] : null
+                      const colorKey = String(action?.color || "")
+                        .toLowerCase()
+                        .trim()
+                      const label = action.label || action.name
+
+                      return (
+                        <button
+                          key={action.code ?? action.name ?? idx}
+                          type="button"
+                          onClick={(e) => triggerAction(e, action)}
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-[var(--brand-soft)] dark:hover:bg-[var(--brand-soft-dark)] hover:text-[var(--brand-primary)] dark:hover:text-[var(--brand-primary-dark)] transition-colors cursor-pointer"
+                        >
+                          {Icon && (
+                            <Icon
+                              style={
+                                isRawCss(colorKey)
+                                  ? { color: action.color }
+                                  : undefined
+                              }
+                              className={`h-3.5 w-3.5 shrink-0 ${
+                                getIconColor(colorKey) ||
+                                "text-slate-400 dark:text-slate-500"
+                              }`}
+                            />
+                          )}
+                          <span className="truncate leading-normal">
+                            {label}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Indicateur latéral aux couleurs de l'état ou de l'accent */}
+      {/* Indicateur latéral aux couleurs de l'état, de l'item ou de l'accent */}
       <span
         className="absolute left-0 top-2.5 bottom-2.5 w-0.5 rounded-r opacity-75 group-hover:opacity-100 transition-opacity"
-        style={{ backgroundColor: accentColor || "var(--brand-primary)" }}
+        style={{ backgroundColor: cardAccentColor }}
       />
     </article>
   )

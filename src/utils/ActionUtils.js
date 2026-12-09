@@ -1,5 +1,6 @@
 import { executedPostMethod } from "@/axios/DataService";
 import { getMetaFromTypeCode } from "@/axios/MetaService";
+import { data } from "react-router-dom";
 
 
 export const executeModal = async (
@@ -82,6 +83,52 @@ export const executeAction = async(metadata, action, data, isLoadinFn, setDataFn
           isLoadinFn(true)
           const response = await executedPostMethod(action.action, action.method, {
                           data: data,
+                          plugin: null,
+                          class: metadata.type,
+                          typeCode:metadata.typeCode
+                  })
+            
+                  if (response.return_message) {
+                       await modal({
+                            title: t('action_result'),
+                            message: response.return_message,
+                            variant: response.return_message_type | 'info',
+                            confirmText: t('close_btn'),
+                            showCancel: false // Masque le bouton annuler (style simple alerte OK)
+                        });
+                  } else {
+                        toast.success(t('notification'), {
+                            description: t('notification_success')
+                     });
+                  }
+         // console.log('-------------------------- '+JSON.stringify(response.data))
+          if (setDataFn) {
+              setDataFn({...response.data});
+          }
+
+    } finally {
+       isLoadinFn(false)
+    }
+}
+
+/**
+ * 
+ * @param {*} metadata 
+ * @param {*} action 
+ * @param {*} data 
+ * @param {*} state 
+ * @param {*} isLoadinFn 
+ * @param {*} setDataFn 
+ * @param {*} toast 
+ * @param {*} t 
+ * @param {*} modal 
+ */
+export const executeDraggedAction = async(metadata, action, data, state, isLoadinFn, setDataFn, toast, t, modal) => {
+     try {
+          isLoadinFn(true)
+          const response = await executedPostMethod(action.action, action.method, {
+                          data: data,
+                          targetState: state,
                           plugin: null,
                           class: metadata.type,
                           typeCode:metadata.typeCode

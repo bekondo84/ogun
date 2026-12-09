@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import { Plus, Inbox, Layers, Eye, EyeOff, LayoutGrid } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import KanbanCard from "./KanbanCard"
@@ -6,6 +6,7 @@ import KanbanCard from "./KanbanCard"
 export default function KanbanBoard({
   metadata,
   items = [],
+  onAction,
   onSelectItem,
   onCreateItem,
   onStatusChange,
@@ -13,43 +14,77 @@ export default function KanbanBoard({
 }) {
   const [draggedItem, setDraggedItem] = useState(null)
   const [dragOverColumn, setDragOverColumn] = useState(null)
-  const [hideEmptyColumns, setHideEmptyColumns] = useState(false)
+  const [hideEmptyColumns, setHideEmptyColumns] = useState(
+    Boolean(metadata?.kabanView?.hideEmptyColumns)
+  )
 
-  const statusField = metadata?.statusField || "state"
+  // Synchronise le masque des colonnes vides si la métadonnée change
+  useEffect(() => {
+    if (typeof metadata?.kabanView?.hideEmptyColumns === "boolean") {
+      setHideEmptyColumns(metadata.kabanView.hideEmptyColumns)
+    }
+  }, [metadata?.kabanView?.hideEmptyColumns])
 
-  // 1. Détection : l'objet possède-t-il réellement des états ?
-  const { hasStates, columns } = useMemo(() => {
-    const kabanView = metadata.kabanView
-    const states = kabanView?.states
-    const fieldDef = kabanView?.statusField
-    const rawStates =
-      states?.states  ||
-      []
+  // 1. Extraction synchrone de la configuration Kanban et des colonnes d'état
+  const {
+    hasStates,
+    columns,
+    statusField,
+    draggedAction,
+    canDrag,
+    canQuickCreate,
+    sortBy,
+    sortDirection,
+  } = useMemo(() => {
+    const kabanView = metadata?.kabanView || {}
+    const resolvedStatusField =
+      kabanView.statusField || metadata?.statusField || "state"
 
-    // Si aucun état n'est configuré dans la métadonnée, on bascule en mode grille simple
-    if (!Array.isArray(rawStates) || rawStates.length === 0) {
-      return { hasStates: false, columns: [] }
+    // Supporte kabanView.states sous forme de tableau direct ou d'objet { states: [...] }
+    const rawStatesContainer = kabanView.states
+    const rawStates = Array.isArray(rawStatesContainer)
+      ? rawStatesContainer
+      : Array.isArray(rawStatesContainer?.states)
+      ? rawStatesContainer.states
+      : []
+
+    const baseConfig = {
+      statusField: resolvedStatusField,
+      draggedAction: kabanView.draggedAction || null,
+      canDrag: kabanView.draggable !== false && Boolean(onStatusChange),
+      canQuickCreate: kabanView.quickCreate !== false && Boolean(onCreateItem),
+      sortBy: kabanView.sortBy || null,
+      sortDirection:
+        String(kabanView.sortDirection || "asc").toLowerCase() === "desc"
+          ? "desc"
+          : "asc",
     }
 
-    const normalized = rawStates.map((st, idx) => {
-      if (typeof st === "string") {
-        return { code: st, label: st, color: null, order: idx }
-      }
-      return {
-        code: st.code ?? st.value ?? st.id,
-        label: st.label ?? st.name ?? st.code,
-        color: st.color || null,
-        order: st.order ?? idx,
-      }
-    })
+    if (rawStates.length === 0) {
+      return { ...baseConfig, hasStates: false, columns: [] }
+    }
 
-    // Ajoute une colonne fallback uniquement si des enregistrements n'ont pas d'état valide
+    const normalized = rawStates
+      .map((st, idx) => {
+        if (typeof st === "string") {
+          return { code: st, label: st, color: null, order: idx }
+        }
+        return {
+          code: st.code ?? st.value ?? st.id,
+          label: st.label ?? st.name ?? st.code,
+          color: st.color || null,
+          order: st.order ?? idx,
+        }
+      })
+      .sort((a, b) => a.order - b.order)
+
+    // Ajoute la colonne fallback uniquement si des enregistrements n'ont pas d'état valide
     const knownCodes = new Set(normalized.map((c) => String(c.code)))
     const hasUnassigned = items.some((item) => {
-      const rawVal = item?.[statusField]
+      const rawVal = item?.[resolvedStatusField]
       const code =
         typeof rawVal === "object" && rawVal !== null
-          ? (rawVal.code ?? rawVal.id)
+          ? rawVal.code ?? rawVal.id
           : rawVal
       return !code || !knownCodes.has(String(code))
     })
@@ -63,10 +98,35 @@ export default function KanbanBoard({
       })
     }
 
-    return { hasStates: true, columns: normalized }
-  }, [metadata, statusField, items, t])
+    return { ...baseConfig, hasStates: true, columns: normalized }
+  }, [metadata, items, onStatusChange, onCreateItem, t])
 
-  // 2. Regroupement des enregistrements par colonne d'état (uniquement si hasStates)
+  // 2. Tri optionnel des éléments selon sortBy / sortDirection
+  const sortedItems = useMemo(() => {
+    if (!sortBy) return items
+
+    const dir = sortDirection === "desc" ? -1 : 1
+    return [...items].sort((a, b) => {
+      const valA = a?.[sortBy]
+      const valB = b?.[sortBy]
+      if (valA == null && valB == null) return 0
+      if (valA == null) return 1
+      if (valB == null) return -1
+
+      const strA =
+        typeof valA === "object"
+          ? String(valA.name ?? valA.libelle ?? valA.code ?? valA.id ?? "")
+          : String(valA)
+      const strB =
+        typeof valB === "object"
+          ? String(valB.name ?? valB.libelle ?? valB.code ?? valB.id ?? "")
+          : String(valB)
+
+      return strA.localeCompare(strB, undefined, { numeric: true }) * dir
+    })
+  }, [items, sortBy, sortDirection])
+
+  // 3. Regroupement des enregistrements par colonne d'état
   const groupedItems = useMemo(() => {
     if (!hasStates) return {}
 
@@ -75,11 +135,11 @@ export default function KanbanBoard({
       map[String(col.code)] = []
     })
 
-    items.forEach((item) => {
+    sortedItems.forEach((item) => {
       const rawVal = item?.[statusField]
       const code =
         typeof rawVal === "object" && rawVal !== null
-          ? (rawVal.code ?? rawVal.id)
+          ? rawVal.code ?? rawVal.id
           : rawVal
 
       const key = code && map[String(code)] ? String(code) : "__unassigned__"
@@ -88,21 +148,25 @@ export default function KanbanBoard({
     })
 
     return map
-  }, [hasStates, items, columns, statusField])
+  }, [hasStates, sortedItems, columns, statusField])
 
   const visibleColumns = useMemo(() => {
     if (!hasStates) return []
     if (!hideEmptyColumns) return columns
-    return columns.filter((col) => (groupedItems[String(col.code)]?.length || 0) > 0)
+    return columns.filter(
+      (col) => (groupedItems[String(col.code)]?.length || 0) > 0
+    )
   }, [hasStates, columns, groupedItems, hideEmptyColumns])
 
-  // 3. Gestion du Drag & Drop
+  // 4. Gestion du Drag & Drop
   const handleDragStart = (e, item) => {
+    if (!canDrag) return
     setDraggedItem(item)
     e.dataTransfer.effectAllowed = "move"
   }
 
   const handleDragOver = (e, colCode) => {
+    if (!canDrag) return
     e.preventDefault()
     e.dataTransfer.dropEffect = "move"
     if (dragOverColumn !== colCode) {
@@ -110,11 +174,18 @@ export default function KanbanBoard({
     }
   }
 
+  const handleDragLeave = (e) => {
+    // Évite le scintillement lors du passage sur les cartes enfants
+    if (!e.currentTarget.contains(e.relatedTarget)) {
+      setDragOverColumn(null)
+    }
+  }
+
   const handleDrop = (e, targetColumn) => {
     e.preventDefault()
     setDragOverColumn(null)
 
-    if (!draggedItem || targetColumn.code === "__unassigned__") {
+    if (!canDrag || !draggedItem || targetColumn.code === "__unassigned__") {
       setDraggedItem(null)
       return
     }
@@ -122,11 +193,11 @@ export default function KanbanBoard({
     const rawVal = draggedItem?.[statusField]
     const currentCode =
       typeof rawVal === "object" && rawVal !== null
-        ? (rawVal.code ?? rawVal.id)
+        ? rawVal.code ?? rawVal.id
         : rawVal
 
     if (String(currentCode) !== String(targetColumn.code)) {
-      onStatusChange?.(draggedItem, targetColumn)
+      onStatusChange?.(draggedItem, targetColumn, draggedAction)
     }
 
     setDraggedItem(null)
@@ -149,12 +220,12 @@ export default function KanbanBoard({
             <LayoutGrid className="h-3.5 w-3.5 text-[var(--brand-primary)] dark:text-[var(--brand-primary-dark)]" />
           )}
           <span className="leading-normal">
-            {items.length} {t("records", "éléments")}
+            {sortedItems.length} {t("records", "éléments")}
           </span>
         </div>
 
         {/* Bouton masquer colonnes vides (uniquement en mode colonnes d'états) */}
-        {hasStates ? (
+        {hasStates && (
           <Button
             type="button"
             variant="ghost"
@@ -178,7 +249,7 @@ export default function KanbanBoard({
               </>
             )}
           </Button>
-        ) :null}
+        )}
       </div>
 
       {/* MODE 1 : L'objet possède des états -> Affichage en colonnes Kanban */}
@@ -194,7 +265,7 @@ export default function KanbanBoard({
               <section
                 key={colKey}
                 onDragOver={(e) => handleDragOver(e, colKey)}
-                onDragLeave={() => setDragOverColumn(null)}
+                onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, col)}
                 className={`flex flex-col w-72 sm:w-80 shrink-0 rounded-xl border transition-all duration-150 ${
                   isOver
@@ -221,7 +292,7 @@ export default function KanbanBoard({
                     </span>
                   </div>
 
-                  {onCreateItem && colKey !== "__unassigned__" && (
+                  {/* {canQuickCreate && colKey !== "__unassigned__" && (
                     <button
                       type="button"
                       onClick={() => onCreateItem(col)}
@@ -230,7 +301,7 @@ export default function KanbanBoard({
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
-                  )}
+                  )} */}
                 </div>
 
                 <div className="flex-1 p-2 space-y-2 overflow-y-auto">
@@ -241,6 +312,7 @@ export default function KanbanBoard({
                         item={item}
                         metadata={metadata}
                         accentColor={headerAccent}
+                        onAction={onAction}
                         onDragStart={(e) => handleDragStart(e, item)}
                         onDragEnd={() => {
                           setDraggedItem(null)
@@ -265,15 +337,14 @@ export default function KanbanBoard({
       ) : (
         /* MODE 2 : Aucun état défini -> Grille responsive standard de cartes */
         <div className="flex-1 p-4 overflow-y-auto">
-          {items.length > 0 ? (
+          {sortedItems.length > 0 ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {items.map((item, idx) => (
+              {sortedItems.map((item, idx) => (
                 <KanbanCard
                   key={item.id ?? idx}
                   item={item}
                   metadata={metadata}
                   accentColor="var(--brand-primary)"
-                  draggable={false}
                   onClick={() => onSelectItem?.(item)}
                 />
               ))}

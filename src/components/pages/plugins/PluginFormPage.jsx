@@ -85,6 +85,7 @@ export default function PluginFormPage({erpTemplate}) {
 
   //For every change of th snapshots update the breadcrumps 
   useEffect(() => {
+     //console.log(' /////////////////////////// '+JSON.stringify(snapshotstore))
       setBreadcrumbs(refreshBreadcrumbs(snapshotstore))
   }, [snapshotstore])
   //SYNCHRONISATION : Dés que l'API renvoie les menus du serveur, on charge le premier par défaut
@@ -145,9 +146,15 @@ export default function PluginFormPage({erpTemplate}) {
      setIsLoading(true)
 
      try {
-         setViewMode("list");         
+         const store = removeLastsystemSnapshaps(snapshotstore) ;
+        
+         //const targetView = metadata.viewMode.split(',')[0]
+         if (Array.isArray(store) && store.length > 0) {
+             setViewMode(store[0].viewmode);     
+         }
+            
          await fetchData(currentPage, metadata, [], [], 'list')
-         setSnapshotstore(removeLastsystemSnapshaps(snapshotstore))
+         setSnapshotstore(store)
      } finally {
        setIsLoading(false)
      }
@@ -322,6 +329,14 @@ export default function PluginFormPage({erpTemplate}) {
            }
   }
 
+  /**
+   * 
+   * @param {*} page 
+   * @param {*} meta 
+   * @param {*} predicates 
+   * @param {*} sortConf 
+   * @param {*} viewMode 
+   */
   const fetchData = async(page, meta, predicates, sortConf, viewMode) => {
        setCurrentPage(page)
       const response = await executedPostMethod(meta.action, "fetchitems", {
@@ -345,6 +360,11 @@ export default function PluginFormPage({erpTemplate}) {
       setTotalPages(Math.ceil(response.nbreofitems / meta.pageSize))
   }
   // Déclencheur lors d'un clic sur le menu ou sous-menu récursif
+  /**
+   * 
+   * @param {*} menuObject 
+   * @returns 
+   */
   const handleMenuChange = async (menuObject) => {
      
     try {

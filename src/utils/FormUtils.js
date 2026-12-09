@@ -119,7 +119,7 @@ export const visible = (fields, rulestr, formdata) => {
   if (rulestr === null || rulestr === undefined || rulestr === "") {
     return true;
   }
-
+   //console.log(' --------- '+JSON.stringify(formdata))
   try {
     // 1. Accepte soit un tableau déjà parsé, soit du JSON, soit une expression JS
     let criterias = rulestr;
@@ -147,7 +147,7 @@ export const visible = (fields, rulestr, formdata) => {
       if (!crit || !crit.field) return true;
       const value = fieldValueStr(crit.field, formdata);
       const operator = crit.criteria || "eq";
-      //console.log('FormUtils.visible ------------------------ '+crit.field+'------'+JSON.stringify(crit.criteria)+'-----'+JSON.stringify(value)+'------'+operator+'---'+crit.value+' ----- '+compare(value, crit.value, operator))
+      //console.log('FormUtils.visible ------------------------ '+crit.field+'------'+JSON.stringify(value)+'------'+operator+'---'+crit.value+' ----- '+compare(value, crit.value, operator))
       return Boolean(compare(value, crit.value, operator));
     });
   } catch (error) {
