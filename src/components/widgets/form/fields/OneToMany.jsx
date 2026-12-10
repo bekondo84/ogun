@@ -8,7 +8,7 @@ import { getMetaFromTypeCode } from "@/axios/MetaService"
 import { TableView } from "../../list"
 import { toast } from "sonner"
 
-export default function OneToMany({ field, value = [], onChange, disabled }) {
+export default function OneToMany({ field, value = [], onChange, disabled, hideTitle = false }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingIndex, setEditingIndex] = useState(null)
   const [selectedRowIds, setSelectedRowIds] = useState([])
@@ -118,7 +118,7 @@ export default function OneToMany({ field, value = [], onChange, disabled }) {
       {/* Barre d'outils supérieure */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-2 dark:border-slate-800">
         <div className="flex items-center gap-2 min-w-0">
-          <FieldLabel id={field.fieldName} label={field.label} required={field.mandatory} />
+          {!hideTitle ? (<FieldLabel id={field.fieldName} label={field.label} required={field.mandatory} />):null}
 
           {safeValue.length > 0 && (
             <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--brand-soft)] dark:bg-[var(--brand-soft-dark)] text-[var(--brand-primary)] dark:text-[var(--brand-primary-dark)] transition-colors">

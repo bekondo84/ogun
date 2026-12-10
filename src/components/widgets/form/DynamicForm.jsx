@@ -1,112 +1,195 @@
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import FormSection from "./FormSection"
 import { icons, Circle } from "lucide-react"
 import Shutcut from "./Shutcut"
 import { getFormFields, visible } from "@/utils/FormUtils"
 
-export default function DynamicForm({ 
-  meta, 
-  schema, 
-  fields ,
-  values, 
-  errors, 
+const toArray = (val) => {
+  if (Array.isArray(val)) return val
+  if (val && typeof val === "object") return [val]
+  return []
+}
+
+export default function DynamicForm({
+  meta,
+  schema,
+  fields = [],
+  values = {},
+  errors = {},
   resources,
   setResources,
-  onChange, 
-  disabled, 
-  editMode, 
-  shutcutAction }) {
-  const [shutcuts, setShutcuts] = useState([])
-  const [show, setShow] = useState(true);
-  
-  const champs = getFormFields(schema);
-  
-  useEffect (() => {
-     const shutcutsObj = schema?.shutcuts;
-    // const champs = getFormFields(schema);
+  onChange,
+  disabled = false,
+  editMode,
+  shutcutAction,
+}) {
+  // 1. Extraction mémoïsée et sécurisée des champs du formulaire
+  const resolvedFields = useMemo(() => {
+    const extracted = schema ? getFormFields(schema) : null
+    return Array.isArray(extracted) && extracted.length > 0 ? extracted : fields
+  }, [schema, fields])
 
-     if (shutcutsObj) {
-           setShutcuts(shutcutsObj?.shutcuts);
+  // 2. Calcul réactif des raccourcis visibles (stat-buttons)
+  const visibleShutcuts = useMemo(() => {
+    if (editMode === "C") return []
+    const shutcutsObj = schema?.shutcuts
+    if (!shutcutsObj) return []
 
-           setShow(visible(fields, shutcutsObj.visibleWhen, values))
-     }
-     
-      //console.log('-------.??????---------------- /////////// : '+champs.length)
-    }, [schema])
+    const isContainerVisible = visible(
+      resolvedFields,
+      shutcutsObj.visibleWhen,
+      values
+    )
+    if (!isContainerVisible) return []
+
+    const rawList = toArray(shutcutsObj.shutcuts ?? shutcutsObj.shutcut)
+    return rawList.filter((cut) =>
+      visible(resolvedFields, cut?.visibleWhen, values)
+    )
+  }, [schema, resolvedFields, values, editMode])
+
+  // 3. Filtrage réactif des sections globales visibles
+  const visibleSections = useMemo(() => {
+    const rawSections = toArray(schema?.form?.sections)
+    return rawSections.filter((section) =>
+      visible(resolvedFields, section?.visibleWhen, values)
+    )
+  }, [schema, resolvedFields, values])
+
+  // 4. Filtrage réactif des onglets visibles (avec identifiant normalisé)
+  const visibleTabs = useMemo(() => {
+    const rawTabs = toArray(schema?.tabs)
+    return rawTabs
+      .filter((tab) => visible(resolvedFields, tab?.visibleWhen, values))
+      .map((tab, idx) => ({
+        ...tab,
+        _tabKey: String(tab.name ?? tab.id ?? `tab-${idx}`),
+      }))
+  }, [schema, resolvedFields, values])
+
+  // 5. Gestion contrôlée de l'onglet actif (bascule auto si l'onglet actif devient masqué)
+  const [activeTab, setActiveTab] = useState("")
+
+  useEffect(() => {
+    if (visibleTabs.length === 0) {
+      if (activeTab !== "") setActiveTab("")
+      return
+    }
+    const stillExists = visibleTabs.some((t) => t._tabKey === activeTab)
+   // console.log('-------------- '+JSON.stringify(visibleTabs[0]._tabKey))
+    if (!stillExists) {
+      setActiveTab(visibleTabs[0]._tabKey)
+    }
+  }, [visibleTabs, activeTab])
+
+  if (!schema) {
+    return null
+  }
 
   return (
-    // "shadow-sm border rounded-xl" imite la balise <sheet> d'Odoo
-    <div className="w-full space-y-8 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-6 md:p-8 shadow-sm relative">
-      
-      {/* Raccourcis hauts (Stat-Buttons) */}
-      {editMode != 'C' && show && <div className="flex flex-wrap items-center justify-end gap-1 border-b border-slate-100 dark:border-slate-800 pb-4 mb-2">
-        {shutcuts?.filter(cut => visible(champs, cut.visibleWhen, values)).map((btn) => {
-          const Icon = icons[btn.icon] ?? Circle
-          const key = String(btn.color || "").toLowerCase().trim();
+    <div className="w-full space-y-6 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-xl p-5 md:p-8 shadow-sm relative transition-colors">
+      {/* Barre de raccourcis hauts (masquée automatiquement si aucun bouton visible) */}
+      {visibleShutcuts.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-1.5 border-b border-slate-100 dark:border-slate-800 pb-4 mb-2">
+          {visibleShutcuts.map((btn, idx) => {
+            const Icon = (btn.icon && icons[btn.icon]) || Circle
+            const uniqueKey = btn.code ?? btn.name ?? `shutcut-${idx}`
 
-          return (
-            <Shutcut shutcut={btn} Icon={Icon} onAction={shutcutAction} meta={meta} item={values} key={key}/>
-          )
-        })}
-      </div>}
-
-      {/* Sections Globales */}
-      {schema?.form && schema?.form.sections && schema?.form.sections.map((section, idx) => (
-        visible(fields, section.visibleWhen, values) ? (<FormSection 
-            key={idx} 
-            metadata={meta}
-            section={section} 
-            values={values} 
-            errors={errors}
-            resources={resources}
-            setResources={setResources}
-            onChange={onChange} 
-            disabled={disabled}
-            editMode={editMode} 
-            fields={fields}/>
-        ): null
-      ))}
-
-      {/* 🚀 CORRECTION : Rendu des Onglets Style Notebook Odoo */}
-      {schema?.tabs && schema?.tabs.length > 0 && (
-        <Tabs defaultValue={schema.tabs[0]?.id} className="w-full space-y-6 pt-4">
-          
-          {/* Liste d'onglets plats (Bordure basse grise, pas de fond gris de conteneur) */}
-          <TabsList className="justify-start w-full border-b rounded-none h-9 p-0 gap-0 bg-transparent border-slate-200 dark:border-slate-800">
-            {schema.tabs.map((tab) => (
-              visible(fields, tab.visibleWhen, values) ? (<TabsTrigger
-                key={tab.name}
-                value={tab.name}
-                className="text-xs font-bold text-slate-500 data-[state=active]:border-b-2 data-[state=active]:border-purple-600 data-[state=active]:text-slate-900 dark:data-[state=active]:text-white rounded-none bg-transparent shadow-none border-b-2 border-transparent h-9 px-4 transition-all cursor-pointer hover:text-slate-800"
-              >
-                {tab.title}
-              </TabsTrigger>) : null
-            ))}
-          </TabsList>
-
-          {/* Zones de contenus des onglets */}
-          {schema.tabs.map((tab) => (
-            visible(fields, tab.visibleWhen, values) ? (<TabsContent key={tab.name} value={tab.name} className="space-y-6 outline-none focus:ring-0 pt-2 animate-in fade-in-50 duration-200">
-              {tab.sections.map((section, idx) => (
-                visible(fields, section.visibleWhen, values) ? (<FormSection 
-                     key={idx} 
-                     metadata={meta}
-                     section={section} 
-                     values={values} 
-                     errors={errors} 
-                     resources={resources}
-                     setResources={setResources}
-                     onChange={onChange} 
-                     disabled={disabled}
-                     fields={fields} />) : null
-              ))}
-            </TabsContent>) : null
-          ))}
-          
-        </Tabs>
+            return (
+              <Shutcut
+                key={uniqueKey}
+                shutcut={btn}
+                Icon={Icon}
+                onAction={shutcutAction}
+                meta={meta}
+                item={values}
+              />
+            )
+          })}
+        </div>
       )}
 
+      {/* Sections Globales */}
+      {visibleSections.map((section, idx) => (
+        <FormSection
+          key={section.name ?? section.title ?? `section-${idx}`}
+          metadata={meta}
+          section={section}
+          values={values}
+          errors={errors}
+          resources={resources}
+          setResources={setResources}
+          onChange={onChange}
+          disabled={disabled}
+          editMode={editMode}
+          fields={resolvedFields}
+        />
+      ))}
+
+      {/* Onglets style Notebook avec surbrillance à l'accent courant */}
+      {visibleTabs.length > 0 && (
+        <Tabs
+          value={activeTab}
+          onValueChange={setActiveTab}
+          className="w-full space-y-5 pt-2"
+        >
+          <div className="border-b border-slate-200 dark:border-slate-800">
+            <TabsList className="inline-flex justify-start w-full overflow-x-auto overflow-y-hidden h-auto p-0 pb-2 gap-1.5 bg-transparent rounded-none">
+              {visibleTabs.map((tab) => {
+                const TabIcon = tab.icon ? icons[tab.icon] : null
+
+                return (
+                  <TabsTrigger
+                    key={tab._tabKey}
+                    value={tab._tabKey}
+                    className="group relative inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 bg-transparent shadow-none border border-transparent hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 data-[state=active]:bg-[var(--brand-soft)] dark:data-[state=active]:bg-[var(--brand-soft-dark)] data-[state=active]:text-[var(--brand-primary)] dark:data-[state=active]:text-[var(--brand-primary-dark)] data-[state=active]:border-[var(--brand-primary)]/25 dark:data-[state=active]:border-[var(--brand-primary-dark)]/30 data-[state=active]:font-semibold data-[state=active]:shadow-xs leading-normal whitespace-nowrap transition-all duration-150 cursor-pointer shrink-0"
+                  >
+                    {TabIcon && (
+                      <TabIcon className="h-3.5 w-3.5 shrink-0 opacity-75 group-data-[state=active]:opacity-100 transition-opacity" />
+                    )}
+                    <span>{tab.title}</span>
+
+                    {/* Soulignement d'accent aligné sur la bordure inférieure */}
+                    <span className="pointer-events-none absolute inset-x-2 -bottom-[9px] h-0.5 rounded-full bg-[var(--brand-primary)] dark:bg-[var(--brand-primary-dark)] scale-x-0 opacity-0 group-data-[state=active]:scale-x-100 group-data-[state=active]:opacity-100 transition-all duration-200" />
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+          </div>
+
+          {visibleTabs.map((tab) => {
+            const tabSections = toArray(tab.form?.sections).filter((section) =>
+              visible(resolvedFields, section?.visibleWhen, values)
+            )
+
+            return (
+              <TabsContent
+                key={tab._tabKey}
+                value={tab._tabKey}
+                className="space-y-6 outline-none focus:ring-0 pt-1 animate-in fade-in-50 duration-200"
+              >
+                {tabSections.map((section, idx) => (
+                  <FormSection
+                    key={section.name ?? section.title ?? `tab-sec-${idx}`}
+                    metadata={meta}
+                    section={section}
+                    values={values}
+                    errors={errors}
+                    resources={resources}
+                    setResources={setResources}
+                    onChange={onChange}
+                    disabled={disabled}
+                    editMode={editMode}
+                    fields={resolvedFields}
+                    hideTitle={true}
+                  />
+                ))}
+              </TabsContent>
+            )
+          })}
+        </Tabs>
+      )}
     </div>
   )
 }

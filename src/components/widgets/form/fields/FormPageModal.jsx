@@ -58,7 +58,7 @@ export default function FormPagesModal({
             values={initialData}
             errors={errors} 
             onChange={handleFieldChange} 
-            disabled={!editMode} 
+            disabled={disabled} 
             editMode={editMode}
           />
         </div>

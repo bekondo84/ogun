@@ -151,6 +151,9 @@ export default function PluginFormPage({erpTemplate}) {
          //const targetView = metadata.viewMode.split(',')[0]
          if (Array.isArray(store) && store.length > 0) {
              setViewMode(store[0].viewmode);     
+         } else {
+            const targetView = metadata.viewMode.split(',')[0]
+            setViewMode(targetView)
          }
             
          await fetchData(currentPage, metadata, [], [], 'list')

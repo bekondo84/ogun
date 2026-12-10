@@ -21,10 +21,11 @@ export default function FormField({
   error, 
   onChange, 
   disabled, 
-  editMode }) {
+  editMode,
+  hideTitle=false }) {
 
   useEffect(() => {
-     // console.log('-******************************************* / '+JSON.stringify(editMode))
+      console.log('-******************************************* / '+JSON.stringify(disabled)+" ----- "+field.fieldName)
   }, [field, value])
 
   const readonly = disabled || editMode == 'V' || editMode==='C' && !field?.editable || editMode == 'U' && !field?.updatable
@@ -69,10 +70,10 @@ export default function FormField({
     
     case "manytomany":
     case "manytomanylist":
-      return <ManyToMany field={field} value={value} onChange={onChange} disabled={readonly} />
+      return <ManyToMany field={field} value={value} onChange={onChange} disabled={readonly} hideTitle={hideTitle}/>
 
     case "onetomany":
-      return <OneToMany field={field} value={value} onChange={onChange} disabled={readonly}/>
+      return <OneToMany field={field} value={value} onChange={onChange} disabled={readonly} hideTitle={hideTitle}/>
     
     case "combobox":
       return <Combobox  metadata={metadata} field={field} value={value} onChange={onChange} disabled={readonly} error={error}/>

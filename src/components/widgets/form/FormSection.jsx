@@ -12,7 +12,8 @@ export default function FormSection({
   fields = [],
   onChange, 
   disabled, 
-  editMode }) {
+  editMode,
+  hideTitle = false }) {
 
     const gridColumnsMap = {
         1: "md:grid-cols-1",
@@ -44,7 +45,8 @@ export default function FormSection({
              error={errors}
              onChange={onChange} 
              disabled={disabled} 
-             editMode={editMode}/>
+             editMode={editMode}
+             hideTitle={hideTitle}/>
         ):null)}
         {section.sections.map((sec, idx) =>  visible(fields, sec.visibleWhen, values) ? (
             <FormSection 
@@ -57,7 +59,8 @@ export default function FormSection({
                errors={errors}
                onChange={onChange} 
                disabled={disabled} 
-               editMode={editMode}/>
+               editMode={editMode}
+               hideTitle={hideTitle} />
         ): null)}
       </div>
     </div>

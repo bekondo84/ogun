@@ -10,7 +10,7 @@ export default function AllowedViews ({
   const [allowedViews, setAllowedViews] = useState([])
      
   useEffect(() => {
-    if (metadata.viewMode) {
+    if (metadata?.viewMode) {
       //console.log('---------------------------- metadata.viewMode.split(',') '+viewMode)
       setAllowedViews(metadata.viewMode.split(','))
     }

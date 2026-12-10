@@ -5,7 +5,11 @@ import { TableView } from "../../list"
 import { executedPostMethod } from "@/axios/DataService"
 import { useSearchMoreModal } from "../../notification/useSearchMoreModal"
 
-export default function ManyToMany({ field, value = [], onChange, disabled }) {
+export default function ManyToMany({ 
+    field, value = [], 
+    onChange, 
+    disabled,
+    hideTitle = false }) {
   const [isOpen, setIsOpen] = useState(false)
   const [inputValue, setInputValue] = useState("")
   const [selectedRowIds, setSelectedRowIds] = useState([])
@@ -121,7 +125,7 @@ export default function ManyToMany({ field, value = [], onChange, disabled }) {
       {/* En-tête avec Label + Badge compteur à gauche et Actions à droite */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-2">
         <div className="flex items-center gap-2">
-          <FieldLabel id={field.fieldName} label={field.label} required={field.mandatory} />
+          {!hideTitle ? (<FieldLabel id={field.fieldName} label={field.label} required={field.mandatory} />) : null}
           
           {safeValue.length > 0 && (
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--brand-soft)] dark:bg-[var(--brand-soft-dark)] text-[var(--brand-primary)] dark:text-[var(--brand-primary-dark)] transition-colors">
