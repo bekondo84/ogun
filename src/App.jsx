@@ -6,20 +6,22 @@ import LoginPage from './components/pages/security/LoginPage'
 import AppsPage from './components/pages/plugins/AppsPage'
 import PluginFormPage from './components/pages/plugins/PluginFormPage'
 import SetupWelcomePage from './components/pages/platform/SetupWelcomePage'
+import SetupWizardPage from './components/pages/platform/SetupWizardPage'
 import { useOdooModal } from './components/widgets/notification/useOdooModal'
 import { setGlobalModal } from './utils/modalService'
 import { useErpStore } from './lib/useErpStore'
-import { api } from "@/lib/api";
+import { api } from "@/lib/api"
 import ogunLogoImage from '@/assets/ogun.png'
-import SetupWizardPage from './components/pages/platform/SetupWizardPage'
 
-function AppRoutes({ erpTemplate, platformState, refreshPlatformState }) {
+function AppRoutes({ erpTemplate, platformState, refreshPlatformState, onLoginSuccess }) {
   const navigate = useNavigate()
   const showAppsPage = ['NAV_PLUGIN_001', 'NAV_PLUGIN_002'].includes(erpTemplate)
-
+  const hasToken = Boolean(localStorage.getItem('erp_auth_token'))
   const { isInitialized, isAuthenticated, serverVersion } = platformState
 
-  // 1. Si le serveur n'est pas encore initialisé -> verrouille sur SetupWelcomePage
+  console.log('----m---------initialized : ' + isInitialized + ' ---------- isAuthenticated: ' + isAuthenticated)
+
+  // 1. Serveur non initialisé -> /setup
   if (!isInitialized) {
     return (
       <Routes>
@@ -29,36 +31,31 @@ function AppRoutes({ erpTemplate, platformState, refreshPlatformState }) {
             <SetupWelcomePage
               serverVersion={serverVersion}
               serverStatus="ready"
-              onStartSetup={() => {
-                // Navigue vers ton assistant d'initialisation ou déclenche le wizard
-                navigate('/setup/wizard')
-              }}
+              onStartSetup={() => navigate('/setup/wizard')}
             />
           }
         />
         <Route
-        path="/setup/wizard"
-        element={
-          <SetupWizardPage
-            onBackToWelcome={() => navigate('/setup')}
-            onComplete={refreshPlatformState}
-          />
-        }
-      />
-        {/* Route optionnelle pour les étapes suivantes du wizard d'initialisation */}
-        {/* <Route path="/setup/wizard" element={<SetupWizardPage onComplete={refreshPlatformState} />} /> */}
+          path="/setup/wizard"
+          element={
+            <SetupWizardPage
+              onBackToWelcome={() => navigate('/setup')}
+              onComplete={refreshPlatformState}
+            />
+          }
+        />
         <Route path="*" element={<Navigate to="/setup" replace />} />
       </Routes>
     )
   }
 
-  // 2. Serveur initialisé, mais utilisateur non connecté -> verrouille sur LoginPage
-  if (!isAuthenticated) {
+  // 2. Serveur initialisé, utilisateur non authentifié ou jeton absent -> /login
+  if (!isAuthenticated || !hasToken) {
     return (
       <Routes>
         <Route
           path="/login"
-          element={<LoginPage onLoginSuccess={refreshPlatformState} />}
+          element={<LoginPage onLoginSuccess={onLoginSuccess} />}
         />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
@@ -68,10 +65,19 @@ function AppRoutes({ erpTemplate, platformState, refreshPlatformState }) {
   // 3. Serveur initialisé ET utilisateur authentifié -> accès aux plugins
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/apps" replace />} />
       <Route path="/login" element={<Navigate to="/apps" replace />} />
       <Route path="/setup/*" element={<Navigate to="/apps" replace />} />
 
+      <Route
+        path="/"
+        element={
+          showAppsPage ? (
+            <AppsPage erpTemplate={erpTemplate} />
+          ) : (
+            <PluginFormPage erpTemplate={erpTemplate} />
+          )
+        }
+      />
       <Route
         path="/apps"
         element={
@@ -87,7 +93,6 @@ function AppRoutes({ erpTemplate, platformState, refreshPlatformState }) {
         element={<PluginFormPage erpTemplate={erpTemplate} />}
       />
 
-      {/* Fallback vers /apps pour toute URL inconnue */}
       <Route path="*" element={<Navigate to="/apps" replace />} />
     </Routes>
   )
@@ -108,21 +113,29 @@ function App() {
     setGlobalModal(modal)
   }, [modal])
 
-  // Appel au web service d'état de la plateforme (init + session)
-  const checkPlatformStatus = async () => {
+  const checkPlatformStatus = async (passedToken) => {
     try {
-      // Remplace l'endpoint par celui de ton backend (ex: /api/system/status ou /platform/status)
-      const response = await api.get('/api/public/platform/status')
+      const effectiveToken = passedToken
+      const status_url = effectiveToken
+        ? '/api/secured/platform/status'
+        : '/api/public/platform/status'
+
+      const response = await api.get(status_url)
       const data = response?.data || {}
-      console.log('------------------------------------ '+JSON.stringify(data))
+
+      const nextAuth =
+        data.authenticated !== undefined || data.isAuthenticated !== undefined
+          ? Boolean(data.authenticated ?? data.isAuthenticated)
+          : Boolean(effectiveToken)
+
       setPlatformState({
         isInitialized: Boolean(data.initialized ?? data.isInitialized),
-        isAuthenticated: Boolean(data.authenticated ?? data.isAuthenticated),
+        isAuthenticated: nextAuth,
         serverVersion: data.serverVersion || '1.0.0',
       })
     } catch (error) {
-      // En cas de 401/403, la plateforme est initialisée mais la session est expirée
       if (error?.response?.status === 401 || error?.response?.status === 403) {
+        localStorage.removeItem('erp_auth_token')
         setPlatformState((prev) => ({
           ...prev,
           isInitialized: true,
@@ -134,12 +147,22 @@ function App() {
     }
   }
 
+  const handleLoginSuccess = async (token) => {
+    if (token) {
+      localStorage.setItem('erp_auth_token', token)
+    }
+    setPlatformState((prev) => ({
+      ...prev,
+      isInitialized: true,
+      isAuthenticated: true,
+    }))
+    await checkPlatformStatus(token)
+  }
+
   useEffect(() => {
-    console.log('setupWelcomePage.useEffect --------------')
     checkPlatformStatus()
   }, [])
 
-  // Écran de transition pendant la vérification initiale du serveur
   if (loading) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 gap-3 antialiased">
@@ -163,6 +186,7 @@ function App() {
           erpTemplate={erpTemplate}
           platformState={platformState}
           refreshPlatformState={checkPlatformStatus}
+          onLoginSuccess={handleLoginSuccess}
         />
       </BrowserRouter>
       {ModalElement}

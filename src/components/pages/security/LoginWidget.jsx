@@ -55,6 +55,10 @@ export default function LoginWidget ({
          });
          console.log('----------------------- '+JSON.stringify(payload))
      }
+     const logout = () => {
+        localStorage.removeItem('erp_auth_token')
+        navigate("/")
+     }
 
     return (
       <>
@@ -73,7 +77,7 @@ export default function LoginWidget ({
               </DropdownMenuItem>
               <DropdownMenuItem className="cursor-pointer gap-2.5 text-sm" onClick={() => setPrefsOpen(true)}><Settings className="h-4 w-4 text-slate-500" />{t('preferences_btn')}</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate("/")} className="cursor-pointer gap-2.5 text-sm text-red-600 focus:text-red-700 focus:bg-red-50">
+              <DropdownMenuItem onClick={() => logout()} className="cursor-pointer gap-2.5 text-sm text-red-600 focus:text-red-700 focus:bg-red-50">
                 <LogOut className="h-4 w-4" />
                 <span>{t('logout')}</span>
               </DropdownMenuItem>

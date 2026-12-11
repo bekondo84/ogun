@@ -10,7 +10,9 @@ import { useTranslation } from "react-i18next"
 import { getGeneralSettings } from "@/axios/DataService"
 import { useErpStore } from "@/lib/useErpStore"
 
-export default function LoginPage() {
+export default function LoginPage({
+     onLoginSuccess
+}) {
   const [showPassword, setShowPassword] = useState(false)
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
@@ -75,6 +77,7 @@ export default function LoginPage() {
           }
           //Set Session settings to personalize user ui experiences
           await sessionSettings()
+          if (onLoginSuccess) onLoginSuccess(data.access_token)
           navigate("/apps")
         },
         onError: (error) => {

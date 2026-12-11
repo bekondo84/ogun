@@ -93,36 +93,7 @@ const DEFAULT_PLUGINS = [
     description: "Sécurité, utilisateurs, sociétés et référentiels de base.",
     required: true,
   },
-  {
-    code: "CONTACTS",
-    name: "Contacts & Partenaires",
-    description: "Gestion unifiée des clients, fournisseurs et adresses.",
-    required: false,
-  },
-  {
-    code: "SALES",
-    name: "Ventes & Facturation",
-    description: "Devis, bons de commande, factures et suivi des encaissements.",
-    required: false,
-  },
-  {
-    code: "INVENTORY",
-    name: "Stocks & Logistique",
-    description: "Catalogue articles, entrepôts, mouvements et inventaires.",
-    required: false,
-  },
-  {
-    code: "ACCOUNTING",
-    name: "Comptabilité Générale",
-    description: "Plan comptable, journaux, écritures et bilans.",
-    required: false,
-  },
-  {
-    code: "PROJECTS",
-    name: "Projets & Kanban",
-    description: "Gestion de projets, tableaux Kanban et suivi des tâches.",
-    required: false,
-  },
+
 ]
 
 export default function SetupWizardPage({
