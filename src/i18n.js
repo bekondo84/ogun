@@ -79,7 +79,14 @@ const resources = {
       year_lb: "Année",
       action_result:"Résultat de l'opération",
       plugin_open_btn:"Ouvrir",
-      plugin_install:""
+      plugin_install:"",
+      no_specified_organization:"Organisation non spécifiée",
+      missing_tenantid:"L'identifiant de l'organisation est obligatoire pour accéder à l'écran de connexion.",
+      tenantid:"Identifiant d'organisation",
+      formt_address_login:"Format d'adresse attendu",
+      goto_connexion_page:"Aller à la connexion",
+      multiaccess_organization:"Accès multi-organisation",
+      erp_platform_name:"Ogun ERP Platform"
     }
   },
   en: {

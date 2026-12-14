@@ -24,9 +24,9 @@ export default function FormField({
   editMode,
   hideTitle=false }) {
 
-  useEffect(() => {
+  /* useEffect(() => {
       console.log('-******************************************* / '+JSON.stringify(disabled)+" ----- "+field.fieldName)
-  }, [field, value])
+  }, [field, value]) */
 
   const readonly = disabled || editMode == 'V' || editMode==='C' && !field?.editable || editMode == 'U' && !field?.updatable
   switch (field.widget) {

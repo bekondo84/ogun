@@ -15,11 +15,28 @@ export const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     // Récupère le token stocké lors du processus de connexion (ex: localStorage ou état)
-    const token = localStorage.getItem("erp_auth_token")
-    
+   const token = localStorage.getItem("erp_auth_token")
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
+
+    let tenantId = null
+    if (typeof window !== "undefined") {
+      const match = window.location.pathname.match(/^\/([^/]+)\/login/)
+      if (match && match[1]) {
+        tenantId = decodeURIComponent(match[1])
+        localStorage.setItem("erp_tenant_id", tenantId)
+      }
+    }
+
+    if (!tenantId) {
+      tenantId = localStorage.getItem("erp_tenant_id")
+    }
+
+    if (tenantId) {
+      config.headers["X-Tenant-ID"] = tenantId
+    }
+
     return config
   },
   (error) => {

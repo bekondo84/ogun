@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom"
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from "react-router-dom"
 import { Toaster } from 'sonner'
 import './App.css'
 import LoginPage from './components/pages/security/LoginPage'
@@ -12,14 +12,40 @@ import { setGlobalModal } from './utils/modalService'
 import { useErpStore } from './lib/useErpStore'
 import { api } from "@/lib/api"
 import ogunLogoImage from '@/assets/ogun.png'
+import MissingTenantPage from './components/pages/security/MissingTenantPage'
+
+
+function TenantLoginRoute({ onLoginSuccess }) {
+  const { tenantId } = useParams()
+  const cleanedTenantId = tenantId && tenantId.trim() !== 'public'
+    ? tenantId.trim()
+    : (tenantId?.trim() || '')
+
+  useEffect(() => {
+    if (cleanedTenantId) {
+      localStorage.setItem('erp_tenant_id', cleanedTenantId)
+    }
+  }, [cleanedTenantId])
+
+  if (!cleanedTenantId) {
+    return <MissingTenantPage />
+  }
+
+  return (
+    <LoginPage
+      key={cleanedTenantId}
+      tenantId={cleanedTenantId}
+      onLoginSuccess={onLoginSuccess}
+    />
+  )
+}
 
 function AppRoutes({ erpTemplate, platformState, refreshPlatformState, onLoginSuccess }) {
   const navigate = useNavigate()
   const showAppsPage = ['NAV_PLUGIN_001', 'NAV_PLUGIN_002'].includes(erpTemplate)
   const hasToken = Boolean(localStorage.getItem('erp_auth_token'))
   const { isInitialized, isAuthenticated, serverVersion } = platformState
-
-  console.log('----m---------initialized : ' + isInitialized + ' ---------- isAuthenticated: ' + isAuthenticated)
+  const storedTenantId = localStorage.getItem('erp_tenant_id')
 
   // 1. Serveur non initialisé -> /setup
   if (!isInitialized) {
@@ -49,15 +75,32 @@ function AppRoutes({ erpTemplate, platformState, refreshPlatformState, onLoginSu
     )
   }
 
-  // 2. Serveur initialisé, utilisateur non authentifié ou jeton absent -> /login
+  // 2. Serveur initialisé, utilisateur non authentifié ou jeton absent -> /:tenantId/login obligatoire
   if (!isAuthenticated || !hasToken) {
+    const fallbackTarget = storedTenantId
+      ? `/${encodeURIComponent(storedTenantId)}/login`
+      : '/login'
+
     return (
       <Routes>
         <Route
-          path="/login"
-          element={<LoginPage onLoginSuccess={onLoginSuccess} />}
+          path="/:tenantId/login"
+          element={<TenantLoginRoute onLoginSuccess={onLoginSuccess} />}
         />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route
+          path="/login"
+          element={<MissingTenantPage />}
+        />
+        <Route
+          path="*"
+          element={
+            storedTenantId ? (
+              <Navigate to={fallbackTarget} replace />
+            ) : (
+              <MissingTenantPage />
+            )
+          }
+        />
       </Routes>
     )
   }
@@ -65,6 +108,7 @@ function AppRoutes({ erpTemplate, platformState, refreshPlatformState, onLoginSu
   // 3. Serveur initialisé ET utilisateur authentifié -> accès aux plugins
   return (
     <Routes>
+      <Route path="/:tenantId/login" element={<Navigate to="/apps" replace />} />
       <Route path="/login" element={<Navigate to="/apps" replace />} />
       <Route path="/setup/*" element={<Navigate to="/apps" replace />} />
 
@@ -115,12 +159,24 @@ function App() {
 
   const checkPlatformStatus = async (passedToken) => {
     try {
-      const effectiveToken = passedToken
+      const effectiveToken = passedToken || localStorage.getItem('erp_auth_token')
+      const tenantId = localStorage.getItem('erp_tenant_id')
+
       const status_url = effectiveToken
         ? '/api/secured/platform/status'
         : '/api/public/platform/status'
-
-      const response = await api.get(status_url)
+       var headers = {
+           'X-Tenant-ID': tenantId,
+       }
+       if (effectiveToken) {
+        headers = {
+            'Authorization':'Bearer '+token,
+            'X-Tenant-ID': tenantId,
+        }
+       }
+      const response = await api.get(status_url, {
+         headers: headers
+      })
       const data = response?.data || {}
 
       const nextAuth =

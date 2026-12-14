@@ -4,11 +4,14 @@ import { data } from "react-router-dom";
 
 export async function executedPostMethod(action, method, data) {
     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+
     const response = await api.post('/api/actions/execute/'+action+'/'+method, 
         data,
         {
         headers: {
-            'Authorization':'Bearer '+token
+            'Authorization':'Bearer '+token,
+            'X-Tenant-ID': tenantId,
         }
     });
     return response.data;
@@ -22,6 +25,8 @@ export async function executedPostMethod(action, method, data) {
  */
 export async function executeGetMethod(action, method, data) {
     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+
     var baseurl = '/api/actions/execute/'+action+'/'+method;
     var params = '';
 
@@ -37,18 +42,22 @@ export async function executeGetMethod(action, method, data) {
     }
     const response = await api.get(baseurl, {
           headers: {
-              'Authorization':'Bearer '+token
+              'Authorization':'Bearer '+token,
+              'X-Tenant-ID': tenantId,
           }
     })
 }
 
 export async function executedDeleteMethod(action, method, data) {
     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+
     const response = await api.delete('/api/actions/execute/'+action+'/'+method, 
         data,
         {
         headers: {
-            'Authorization':'Bearer '+token
+            'Authorization':'Bearer '+token,
+            'X-Tenant-ID': tenantId,
         }
     });
     return response.data;
@@ -80,6 +89,8 @@ export async function onSearch(field, searchText, size) {
  */
 export async function uploadFile(formData) {
     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+
     if (formData != null ) {
         const response = await api.post('/api/file/upload',
             formData,
@@ -87,6 +98,7 @@ export async function uploadFile(formData) {
                 headers: {
                      'Authorization':'Bearer '+token,
                      'Content-Type': 'multipart/form-data',
+                     "X-Tenant-ID": tenantId,
                 }
             })
             return response.data
@@ -95,11 +107,14 @@ export async function uploadFile(formData) {
 
 export async function download (file) {
     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+
     const response = await api.get(`/api/file/download/${file}`, {
         responseType: 'blob', 
         headers: {
                      'Authorization':'Bearer '+token,
                      'Content-Type': 'multipart/form-data',
+                     'X-Tenant-ID': tenantId,
                 }
     });
     
@@ -117,9 +132,12 @@ export async function deleteItem(item, metadata) {
 
 export async function  getGeneralSettings() {
     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+
     const response = await api.get('/api/system/general/settings', {
          headers: {
                      'Authorization':'Bearer '+token,
+                     'X-Tenant-ID': tenantId,
                 }
     })
     return response.data;
@@ -127,9 +145,12 @@ export async function  getGeneralSettings() {
 
 export async function combovalues (typeCode, field) {
     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+
     const response = await api.get(`/api/i18n/values?typecode=${typeCode}&field=${field.fieldName}`, {
         headers: {
                      'Authorization':'Bearer '+token,
+                     'X-Tenant-ID': tenantId,
                 }
     });
     return response.data
@@ -137,9 +158,12 @@ export async function combovalues (typeCode, field) {
 
 export async function getSessionPlugins () {
      const token = localStorage.getItem("erp_auth_token");
+     const tenantId = localStorage.getItem("erp_tenant_id");
+
      const response = await api.post("/api/actions/execute/pluginAction/session_plugins", {
         headers: {
                      'Authorization':'Bearer '+token,
+                     'X-Tenant-ID': tenantId,
                 }
      });
      const context = response.data;
@@ -148,9 +172,12 @@ export async function getSessionPlugins () {
 
 export async function loadPlugin(id) {
     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+
      const response = await api.post("/api/actions/execute/pluginAction/load", {plugin: id}, {
         headers: {
                      'Authorization':'Bearer '+token,
+                     'X-Tenant-ID': tenantId,
                 }
      });
      const context = response.data;
@@ -159,9 +186,12 @@ export async function loadPlugin(id) {
 
 export async function getSystemStatus () {
     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+
     const response = await api.get("/api/system/status", {
         headers: {
                      'Authorization':'Bearer '+token,
+                     'X-Tenant-ID': tenantId,
                 }
     });
     return response.data;
