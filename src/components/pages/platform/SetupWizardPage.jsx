@@ -24,7 +24,9 @@ import { toast } from "sonner"
 import * as DataService from "@/axios/DataService"
 import ogunLogoImage from "@/assets/ogun.png"
 import { useTranslation } from "react-i18next"
-import { loadSetupDraft, saveSetupDraft } from "@/utils/setupStorage"
+import { clearSetupDraft, loadSetupDraft, saveSetupDraft } from "@/utils/setupStorage"
+
+const currentTenantId = localStorage.getItem('erp_tenant_id')
 
 const CONFIG_STEPS = [
   {
@@ -53,35 +55,35 @@ const PIPELINE_TASKS = [
     key: "init_schema",
     title: "Initialisation de la base de données",
     description: "Création du schéma, des tables et des contraintes système.",
-    endpoint: "/api/public/platform/setup/schema",
+    endpoint: "/api/public/platform/setup/schema/"+currentTenantId,
     icon: Database,
   },
   {
     key: "seed_data",
     title: "Mise à jour des données de référence",
     description: "Chargement des devises, pays, rôles et paramètres initiaux.",
-    endpoint: "/api/public/platform/setup/seed-data",
+    endpoint: "/api/public/platform/setup/seed-data/"+currentTenantId,
     icon: RefreshCw,
   },
   {
     key: "create_org",
     title: "Création de l'organisation",
     description: "Enregistrement de la société principale et de ses paramètres.",
-    endpoint: "/api/public/platform/setup/organization",
+    endpoint: "/api/public/platform/setup/organization/"+currentTenantId,
     icon: Building2,
   },
   {
     key: "create_admin",
     title: "Création du compte administrateur",
     description: "Génération du profil administrateur et attribution des privilèges.",
-    endpoint: "/api/public/platform/setup/admin",
+    endpoint: "/api/public/platform/setup/admin/"+currentTenantId,
     icon: ShieldCheck,
   },
   {
     key: "install_plugins",
     title: "Installation des plugins backoffice",
     description: "Déploiement et activation des modules métier sélectionnés.",
-    endpoint: "/api/public/platform/setup/plugins",
+    endpoint: "/api/public/platform/setup/plugins/"+currentTenantId,
     icon: Blocks,
   },
 ]
@@ -117,6 +119,7 @@ export default function SetupWizardPage({
   const [formData, setFormData] = useState({
     companyName: savedDraft?.companyName ?? "",
     companyCode: savedDraft?.companyCode ?? "",
+    nui: savedDraft?.nui ?? "",
     country: savedDraft?.country ?? "CM",
     currency: savedDraft?.currency ?? "XAF",
     language: savedDraft?.language ?? "fr",
@@ -163,13 +166,22 @@ export default function SetupWizardPage({
 
   const validateStep = (step) => {
     const nextErrors = {}
-
+     
     if (step === 1) {
       if (!formData.companyName.trim()) {
         nextErrors.companyName = "Le nom de l'organisation est obligatoire."
       }
       if (!formData.currency.trim()) {
         nextErrors.currency = "La devise principale est obligatoire."
+      }
+      if (!formData.nui.trim()) {
+         nextErrors.nui = "La numéro unique d'identification est obligatoire."
+      }
+      if(!formData.companyCode.trim()) {
+         nextErrors.companyCode = "Le code de l'organisation est obligatoire."
+      }
+      if (!formData.email.trim()) {
+        nextErrors.email = "L'adresse e-mail de l'entreprise est obligatoire."
       }
     }
 
@@ -230,7 +242,7 @@ export default function SetupWizardPage({
   // Exécution séquentielle des 5 étapes serveur (avec reprise possible sur l'étape en échec)
   const runInitializationPipeline = async () => {
     if (!validateStep(1) || !validateStep(2)) return
-
+    
     setCurrentStep(4)
     setIsRunning(true)
     setTaskErrorMsg(null)
@@ -248,6 +260,7 @@ export default function SetupWizardPage({
         language: formData.language,
         email: formData.email.trim(),
         phone: formData.phone.trim(),
+        nui: formData.nui,
       },
       create_admin: {
         fullName: formData.adminFullName.trim(),
@@ -288,6 +301,7 @@ export default function SetupWizardPage({
     // Laisse 1 seconde pour que l'utilisateur voie toutes les coches vertes avant redirection
     setTimeout(() => {
       onComplete?.()
+      clearSetupDraft()
     }, 1000)
   }
 
@@ -432,7 +446,7 @@ export default function SetupWizardPage({
 
                   <div className="space-y-1.5">
                     <Label className="text-xs font-medium">
-                      Code organisation
+                      Code organisation <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       placeholder="Ex: TERA"
@@ -443,6 +457,74 @@ export default function SetupWizardPage({
                       }
                       className="h-10 text-xs uppercase"
                     />
+                    {errors.companyCode && (
+                      <p className="text-[11px] text-red-500">
+                        {errors.companyCode}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">
+                      Numéro unique d'identification <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      placeholder="Ex: TERA"
+                      maxLength={10}
+                      value={formData.nui}
+                      onChange={(e) =>
+                        updateField("nui", e.target.value.toUpperCase())
+                      }
+                      className="h-10 text-xs uppercase"
+                    />
+                    {errors.nui && (
+                      <p className="text-[11px] text-red-500">
+                        {errors.nui}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">
+                      Email organisation <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      type="email"
+                      placeholder="contact@entreprise.com"
+                      value={formData.email}
+                      onChange={(e) => updateField("email", e.target.value)}
+                      className="h-10 text-xs"
+                    />
+                    {errors.email && (
+                      <p className="text-[11px] text-red-500">
+                        {errors.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">Téléphone</Label>
+                    <Input
+                      type="tel"
+                      placeholder="+237 6XX XXX XXX"
+                      value={formData.phone}
+                      onChange={(e) => updateField("phone", e.target.value)}
+                      className="h-10 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">
+                      Langue des données
+                    </Label>
+                    <select
+                      value={formData.language}
+                      onChange={(e) => updateField("language", e.target.value)}
+                      className="h-10 w-full rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+                    >
+                      <option value="fr">Français</option>
+                      <option value="en">English</option>
+                    </select>
                   </div>
 
                   <div className="space-y-1.5">
@@ -476,45 +558,8 @@ export default function SetupWizardPage({
                       <option value="CG">Congo</option>
                       <option value="FR">France</option>
                     </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">
-                      Langue des données
-                    </Label>
-                    <select
-                      value={formData.language}
-                      onChange={(e) => updateField("language", e.target.value)}
-                      className="h-10 w-full rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
-                    >
-                      <option value="fr">Français</option>
-                      <option value="en">English</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">
-                      Email organisation
-                    </Label>
-                    <Input
-                      type="email"
-                      placeholder="contact@entreprise.com"
-                      value={formData.email}
-                      onChange={(e) => updateField("email", e.target.value)}
-                      className="h-10 text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">Téléphone</Label>
-                    <Input
-                      type="tel"
-                      placeholder="+237 6XX XXX XXX"
-                      value={formData.phone}
-                      onChange={(e) => updateField("phone", e.target.value)}
-                      className="h-10 text-xs"
-                    />
-                  </div>
+                  </div>                  
+                 
                 </div>
               </div>
             )}

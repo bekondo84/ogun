@@ -86,7 +86,9 @@ const resources = {
       formt_address_login:"Format d'adresse attendu",
       goto_connexion_page:"Aller à la connexion",
       multiaccess_organization:"Accès multi-organisation",
-      erp_platform_name:"Ogun ERP Platform"
+      erp_platform_name:"Ogun ERP Platform",
+      tenantid_missing:"Le schéma de base de données associé au tenant {{storedTenantId}} n'existe pas. Veuillez créer un schéma portant le même nom que le tenant avant de relancer l'installation.",
+      tenantid_missing_title:"Installation impossible : schéma du tenant introuvable.",
     }
   },
   en: {

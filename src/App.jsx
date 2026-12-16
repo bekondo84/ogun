@@ -8,20 +8,22 @@ import PluginFormPage from './components/pages/plugins/PluginFormPage'
 import SetupWelcomePage from './components/pages/platform/SetupWelcomePage'
 import SetupWizardPage from './components/pages/platform/SetupWizardPage'
 import { useOdooModal } from './components/widgets/notification/useOdooModal'
-import { setGlobalModal } from './utils/modalService'
+import { setGlobalModal, triggerGlobalModal } from './utils/modalService'
 import { useErpStore } from './lib/useErpStore'
 import { api } from "@/lib/api"
 import ogunLogoImage from '@/assets/ogun.png'
 import MissingTenantPage from './components/pages/security/MissingTenantPage'
-
+import { useTranslation } from 'react-i18next'
 
 function TenantLoginRoute({ onLoginSuccess }) {
   const { tenantId } = useParams()
-  const cleanedTenantId = tenantId && tenantId.trim() !== 'public'
-    ? tenantId.trim()
-    : (tenantId?.trim() || '')
+  const cleanedTenantId = tenantId ? tenantId.trim() : ''
 
   useEffect(() => {
+    const previousTenant = localStorage.getItem('erp_tenant_id')
+    if (cleanedTenantId && cleanedTenantId !== previousTenant) {
+      localStorage.removeItem('erp_auth_token')
+    }
     if (cleanedTenantId) {
       localStorage.setItem('erp_tenant_id', cleanedTenantId)
     }
@@ -40,37 +42,132 @@ function TenantLoginRoute({ onLoginSuccess }) {
   )
 }
 
+function TenantSetupRoute({ mode, platformState, refreshPlatformState, onStartSetup }) {
+  const { tenantId } = useParams()
+  const navigate = useNavigate()
+  const cleanedTenantId = tenantId ? tenantId.trim() : ''
+  const { serverVersion } = platformState
+
+  useEffect(() => {
+    if (cleanedTenantId) {
+      localStorage.setItem('erp_tenant_id', cleanedTenantId)
+    }
+  }, [cleanedTenantId])
+
+  if (!cleanedTenantId) {
+    return <MissingTenantPage />
+  }
+
+  if (mode === 'wizard') {
+    return (
+      <SetupWizardPage
+        key={cleanedTenantId}
+        tenantId={cleanedTenantId}
+        onBackToWelcome={() => navigate(`/setup/${encodeURIComponent(cleanedTenantId)}`)}
+        onComplete={refreshPlatformState}
+      />
+    )
+  }
+
+  return (
+    <SetupWelcomePage
+      key={cleanedTenantId}
+      tenantId={cleanedTenantId}
+      serverVersion={serverVersion}
+      serverStatus="ready"
+      onStartSetup={() => onStartSetup(cleanedTenantId)}
+    />
+  )
+}
+
 function AppRoutes({ erpTemplate, platformState, refreshPlatformState, onLoginSuccess }) {
   const navigate = useNavigate()
   const showAppsPage = ['NAV_PLUGIN_001', 'NAV_PLUGIN_002'].includes(erpTemplate)
   const hasToken = Boolean(localStorage.getItem('erp_auth_token'))
-  const { isInitialized, isAuthenticated, serverVersion } = platformState
+  const { isInitialized, isAuthenticated } = platformState
   const storedTenantId = localStorage.getItem('erp_tenant_id')
+  const { t } = useTranslation()
 
-  // 1. Serveur non initialisé -> /setup
+  const onStartSetup = async (routeTenantId) => {
+    const activeTenantId = (routeTenantId || storedTenantId || '').trim()
+    if (!activeTenantId) {
+      await triggerGlobalModal({
+        title: t('tenantid_missing_title'),
+        message: t('tenantid_missing', { storedTenantId: 'non défini' }),
+        variant: "danger",
+        confirmText: "Fermer",
+        showCancel: false
+      })
+      return
+    }
+
+    localStorage.setItem('erp_tenant_id', activeTenantId)
+    const url = `/api/public/platform/validate/${encodeURIComponent(activeTenantId)}`
+    const response = await api.get(url)
+
+    if (response.data) {
+      navigate(`/setup/wizard/${encodeURIComponent(activeTenantId)}`)
+    } else {
+      await triggerGlobalModal({
+        title: `${t('tenantid_missing_title')}`,
+        message: `${t('tenantid_missing', { storedTenantId: activeTenantId })}`,
+        variant: "danger",
+        confirmText: "Fermer",
+        showCancel: false
+      })
+    }
+  }
+
+  // 1. Serveur non initialisé -> /setup/:tenantId et /setup/wizard/:tenantId
   if (!isInitialized) {
+    const setupFallback = storedTenantId
+      ? `/setup/${encodeURIComponent(storedTenantId)}`
+      : '/setup'
+
     return (
       <Routes>
         <Route
-          path="/setup"
+          path="/setup/:tenantId"
           element={
-            <SetupWelcomePage
-              serverVersion={serverVersion}
-              serverStatus="ready"
-              onStartSetup={() => navigate('/setup/wizard')}
+            <TenantSetupRoute
+              mode="welcome"
+              platformState={platformState}
+              refreshPlatformState={refreshPlatformState}
+              onStartSetup={onStartSetup}
             />
           }
         />
         <Route
-          path="/setup/wizard"
+          path="/setup/wizard/:tenantId"
           element={
-            <SetupWizardPage
-              onBackToWelcome={() => navigate('/setup')}
-              onComplete={refreshPlatformState}
+            <TenantSetupRoute
+              mode="wizard"
+              platformState={platformState}
+              refreshPlatformState={refreshPlatformState}
+              onStartSetup={onStartSetup}
             />
           }
         />
-        <Route path="*" element={<Navigate to="/setup" replace />} />
+        <Route
+          path="/setup"
+          element={
+            storedTenantId ? (
+              <Navigate to={setupFallback} replace />
+            ) : (
+              <MissingTenantPage />
+            )
+          }
+        />
+        <Route
+          path="*"
+          element={
+            storedTenantId ? (
+              <Navigate to={setupFallback} replace />
+            ) : (
+              <MissingTenantPage />
+            )
+          }
+        />
       </Routes>
     )
   }
@@ -161,22 +258,15 @@ function App() {
     try {
       const effectiveToken = passedToken || localStorage.getItem('erp_auth_token')
       const tenantId = localStorage.getItem('erp_tenant_id')
+      console.log('------------Efective Token ------------------ '+effectiveToken)
+      const status_url = '/api/public/platform/status'
 
-      const status_url = effectiveToken
-        ? '/api/secured/platform/status'
-        : '/api/public/platform/status'
-       var headers = {
-           'X-Tenant-ID': tenantId,
-       }
-       if (effectiveToken) {
-        headers = {
-            'Authorization':'Bearer '+token,
-            'X-Tenant-ID': tenantId,
-        }
-       }
-      const response = await api.get(status_url, {
-         headers: headers
-      })
+      const headers = {
+        ...(tenantId ? { 'X-Tenant-ID': tenantId } : {}),
+        ...(effectiveToken ? { Authorization: `Bearer ${effectiveToken}` } : {}),
+      }
+
+      const response = await api.get(status_url, { headers })
       const data = response?.data || {}
 
       const nextAuth =
@@ -190,8 +280,9 @@ function App() {
         serverVersion: data.serverVersion || '1.0.0',
       })
     } catch (error) {
+      console.log('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>><<<')
+      localStorage.removeItem('erp_auth_token')
       if (error?.response?.status === 401 || error?.response?.status === 403) {
-        localStorage.removeItem('erp_auth_token')
         setPlatformState((prev) => ({
           ...prev,
           isInitialized: true,
