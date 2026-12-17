@@ -15,7 +15,8 @@ export default function SearchMoreModal({
   initialData,
   onSelect, 
   isSelectable = false,
-  onSave
+  onSave,
+  plugin,
 }) {
   const [predicates, setPredicates] = useState([])
   const [columns, setColumns] = useState([])
@@ -57,7 +58,7 @@ export default function SearchMoreModal({
       setCurrentPage(1)
       setTotalPages(0)
       // Charger les données initiales dès l'ouverture
-      onRefresh(null, [], 1)
+      onRefresh(null, [], 1, plugin)
     }
   }, [isOpen])
 
@@ -68,7 +69,7 @@ export default function SearchMoreModal({
 
   // Changement de page
   const onPageChange = (page) => {
-    onRefresh(null, predicates, page)
+    onRefresh(null, predicates, page, plugin)
   }
 
   // Clic sur une ligne (mode sélection simple)
@@ -80,7 +81,7 @@ export default function SearchMoreModal({
   }
 
   // Fonction centrale pour rafraîchir / fetch les données du backend
-  const onRefresh = async (searchConfig, currentPredicates, page) => {
+  const onRefresh = async (searchConfig, currentPredicates, page, plugin) => {
     const activePredicates = currentPredicates !== null ? currentPredicates : predicates;
     const pageNumber = page !== null ? page : currentPage;
     
@@ -96,7 +97,8 @@ export default function SearchMoreModal({
           pageSize: meta.pageSize || 10,
           typeCode: meta.typeCode,
           predicates: activePredicates,
-          sort: []
+          sort: [],
+          plugin: plugin,
         });
 
         const totalItems = response.nbreofitems || 0;

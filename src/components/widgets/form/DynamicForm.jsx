@@ -12,6 +12,7 @@ const toArray = (val) => {
 }
 
 export default function DynamicForm({
+  plugin,
   meta,
   schema,
   fields = [],
@@ -99,6 +100,7 @@ export default function DynamicForm({
             return (
               <Shutcut
                 key={uniqueKey}
+                plugin={plugin}
                 shutcut={btn}
                 Icon={Icon}
                 onAction={shutcutAction}
@@ -113,6 +115,7 @@ export default function DynamicForm({
       {/* Sections Globales */}
       {visibleSections.map((section, idx) => (
         <FormSection
+          plugin={plugin}
           key={section.name ?? section.title ?? `section-${idx}`}
           metadata={meta}
           section={section}
@@ -171,6 +174,7 @@ export default function DynamicForm({
               >
                 {tabSections.map((section, idx) => (
                   <FormSection
+                    plugin={plugin}
                     key={section.name ?? section.title ?? `tab-sec-${idx}`}
                     metadata={meta}
                     section={section}

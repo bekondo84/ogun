@@ -5,6 +5,7 @@ import { combovalues } from "@/axios/DataService";
 import FieldLabel from "./FieldLabel";
 
 export default function Combobox({
+  plugin,
   metadata,
   field,
   label = "",              
@@ -51,7 +52,7 @@ export default function Combobox({
   }, []);
 
   const fetchData = async () => {
-    const values = await combovalues(metadata.typeCode, field);
+    const values = await combovalues(metadata.typeCode, field, plugin);
     if (values && Object.keys(values).length > 0) {
       const optionsL = [];
       Object.keys(values).forEach(key => optionsL.push({

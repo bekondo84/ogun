@@ -6,14 +6,17 @@ import { data } from "react-router-dom";
 export const executeModal = async (
       action,
       data,
-      modal, toast
+      modal, 
+      toast,
+      plugin
 ) => {
         const meta = await getMetaFromTypeCode(action.typeCode)
         //Create Empty entity 
         const response = await executedPostMethod(meta.action, "create", {
                   typeCode:meta.typeCode,
                   class: meta.type,
-                  data: data
+                  data: data,
+                  plugin: plugin,
               })
     //console.log ('ActionUtils.executeModal ....................... '+JSON.stringify(response.data))
        if (response && response.data) {
@@ -49,7 +52,8 @@ export const executeNavigate = async(
     , snapshotstore
     , setDataFn
     , setLoadingFn
-    , toast) => {
+    , toast
+    , plugin) => {
         setLoadingFn(true)
     try {
         const meta = await getMetaFromTypeCode(action.typeCode)
@@ -60,7 +64,8 @@ export const executeNavigate = async(
         const response = await executedPostMethod(meta.action, "create", {
                   typeCode:meta.typeCode,
                   class: meta.type,
-                  data: data
+                  data: data,
+                  plugin: plugin,
               })
         setDataFn({...response.data});
         setAllowedViewsFn('view')
@@ -78,14 +83,15 @@ export const executeNavigate = async(
  * @param {*} setDataFn 
  * @param {*} toast 
  */
-export const executeAction = async(metadata, action, data, isLoadinFn, setDataFn, toast, t, modal) => {
+export const executeAction = async(metadata, action, data, isLoadinFn, setDataFn, toast, t, modal, plugin) => {
   try {
           isLoadinFn(true)
           const response = await executedPostMethod(action.action, action.method, {
                           data: data,
                           plugin: null,
                           class: metadata.type,
-                          typeCode:metadata.typeCode
+                          typeCode:metadata.typeCode,
+                          plugin: plugin,
                   })
             
                   if (response.return_message) {
@@ -123,7 +129,7 @@ export const executeAction = async(metadata, action, data, isLoadinFn, setDataFn
  * @param {*} t 
  * @param {*} modal 
  */
-export const executeDraggedAction = async(metadata, action, data, state, isLoadinFn, setDataFn, toast, t, modal) => {
+export const executeDraggedAction = async(metadata, action, data, state, isLoadinFn, setDataFn, toast, t, modal, plugin) => {
      try {
           isLoadinFn(true)
           const response = await executedPostMethod(action.action, action.method, {
@@ -131,7 +137,8 @@ export const executeDraggedAction = async(metadata, action, data, state, isLoadi
                           targetState: state,
                           plugin: null,
                           class: metadata.type,
-                          typeCode:metadata.typeCode
+                          typeCode:metadata.typeCode,
+                          plugin: plugin,
                   })
             
                   if (response.return_message) {

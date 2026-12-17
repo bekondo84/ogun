@@ -258,7 +258,7 @@ function App() {
     try {
       const effectiveToken = passedToken || localStorage.getItem('erp_auth_token')
       const tenantId = localStorage.getItem('erp_tenant_id')
-      console.log('------------Efective Token ------------------ '+effectiveToken)
+      //console.log('------------Efective Token ------------------ '+effectiveToken)
       const status_url = '/api/public/platform/status'
 
       const headers = {
@@ -280,7 +280,7 @@ function App() {
         serverVersion: data.serverVersion || '1.0.0',
       })
     } catch (error) {
-      console.log('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>><<<')
+      //console.log('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>><<<')
       localStorage.removeItem('erp_auth_token')
       if (error?.response?.status === 401 || error?.response?.status === 403) {
         setPlatformState((prev) => ({

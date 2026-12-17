@@ -21,6 +21,7 @@ import { triggerGlobalModal } from "@/utils/modalService"
 import { useTranslation } from "react-i18next"
 
 export default function FormDataModule({
+         plugin,
          metadata,
          item,
          breadcrumbs,
@@ -63,7 +64,7 @@ useEffect(() => {
     
   }, [metadata])
 
-  const handleFieldChange = async(field, value) => {
+  const handleFieldChange = async(field, value, plugin) => {
     setFormValues(prev => ({ ...prev, [field?.fieldName]: value }))
     
     if (errors[field?.fieldName]) {
@@ -79,7 +80,8 @@ useEffect(() => {
                   data: value,
                   plugin: null,
                   class: metadata.type,
-                  typeCode: metadata.typeCode
+                  typeCode: metadata.typeCode,
+                  plugin: plugin,
               })
               setFormValues(prev => ({...prev, [dependField?.fieldName]:result?.data}))
        }
@@ -93,7 +95,8 @@ useEffect(() => {
                         data: item,
                         plugin: null,
                         class: metadata.type,
-                        typeCode: metadata.typeCode
+                        typeCode: metadata.typeCode,
+                        plugin: plugin,
                     })
           //console.log('FormPage. ------------------ '+JSON.stringify(response))
           const hasDuplicate = response && response.data && Object.keys(response.data).length > 0;
@@ -145,6 +148,7 @@ useEffect(() => {
             <FormPageSkeleton />
           ) : (
             <DynamicForm 
+              plugin={plugin}
               meta={metadata}
               schema={metadata?.editorarea} 
               fields={fields}

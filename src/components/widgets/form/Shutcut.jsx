@@ -4,7 +4,7 @@ import { executedPostMethod } from "@/axios/DataService";
 import { convertFiltersToPredicats } from "@/utils/Utils";
 import { DEFAULT_BTN, getFilledButtons, getIconColor, isFilled, isRawCss } from "@/utils/ColorUtils";
 
-export default function Shutcut({ meta, item, shutcut, Icon = Circle, onAction }) {
+export default function Shutcut({ plugin, meta, item, shutcut, Icon = Circle, onAction }) {
   const [counter, setCounter] = useState(0);
   const [predicates, setPredicates] = useState([]);
 
@@ -18,6 +18,7 @@ export default function Shutcut({ meta, item, shutcut, Icon = Circle, onAction }
     const response = await executedPostMethod(meta.action, "count", {
       typeCode: shutcut.type,
       predicates: preds,
+      plugin: plugin,
     });
     setCounter(response.data ?? 0);
   };

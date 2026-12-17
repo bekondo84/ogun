@@ -121,12 +121,12 @@ export async function download (file) {
     return URL.createObjectURL(response.data);      
 }
 
-export async function deleteItem(item, metadata) {
+export async function deleteItem(item, metadata, plugin) {
     await executedPostMethod(metadata.action, 'delete', {
             data: item,
             typeCode:metadata.typeCode,
             class:metadata.type,
-            plugin: null
+            plugin: plugin
        })
 }
 
@@ -143,7 +143,7 @@ export async function  getGeneralSettings() {
     return response.data;
 }
 
-export async function combovalues (typeCode, field) {
+export async function combovalues (typeCode, field, plugin) {
     const token = localStorage.getItem("erp_auth_token");
     const tenantId = localStorage.getItem("erp_tenant_id");
 

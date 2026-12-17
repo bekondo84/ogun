@@ -6,7 +6,7 @@ import { Search, ChevronDown, Loader2, X, Check } from "lucide-react"
 import { executedPostMethod } from "@/axios/DataService"
 import { toast } from "sonner"
 
-export default function ManyToOneInput({ field, value, error, onChange, disabled }) {
+export default function ManyToOneInput({ plugin, field, value, error, onChange, disabled }) {
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [suggestions, setSuggestions] = useState([])
@@ -92,7 +92,8 @@ export default function ManyToOneInput({ field, value, error, onChange, disabled
         startIndex: 0,
         pageSize: size,
         typeCode: meta.typeCode,
-        predicates: predicates
+        predicates: predicates,
+        plugin: plugin,
       })
       return response.data
     }
@@ -263,6 +264,7 @@ export default function ManyToOneInput({ field, value, error, onChange, disabled
       </div>
 
       <SearchMoreModal
+        plugin={plugin}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         initialData={safeSuggestions}

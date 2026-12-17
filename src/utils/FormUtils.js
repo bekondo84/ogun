@@ -196,11 +196,12 @@ export const dependsOn = (name, field) => {
  * @param {*} setColumns 
  * @returns 
  */
-export const loadColumnsSettings = async(metadata, setColumns, setIsLoading) => {
+export const loadColumnsSettings = async(metadata, setColumns, setIsLoading, plugin) => {
    setIsLoading(false)
   try {
     const response =  await executedPostMethod("settingsAction", "get_user_table_settings", {
         typeCode: metadata.typeCode,
+        plugin: plugin,
     })
     const settings = response.data
 

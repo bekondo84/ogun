@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import SearchMoreModal from "../form/fields/SearchMoreModal";
 
-export function useSearchMoreModal() {
+export function useSearchMoreModal(plugin) {
    const [modalState, setModalState] = useState({
         isOpen: false, 
         onClose: null,
@@ -11,6 +11,7 @@ export function useSearchMoreModal() {
         isSelectable: false,
         onSave: null,
         resolveFn: null,
+        plugin: plugin,
    });
 
    const showModal = useCallback((options) => {
@@ -23,7 +24,8 @@ export function useSearchMoreModal() {
                onSelect: options.onSelect,
                isSelectable: options.isSelectable,
                onSave: options.onSave,
-               resolveFn: resolve
+               resolveFn: resolve,
+               plugin: options.plugin,
           });
       });
    }, []);
@@ -40,6 +42,7 @@ export function useSearchMoreModal() {
 
    const ModalComponent = (
       <SearchMoreModal
+        plugin={modalState.plugin}
         isOpen={Boolean(modalState.isOpen)} // 👈 Sécurisé en booléen strict pour éviter l'erreur React
         onClose={handleCancel}
         meta={modalState.meta}

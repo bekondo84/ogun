@@ -8,7 +8,7 @@ import { getMetaFromTypeCode } from "@/axios/MetaService"
 import { TableView } from "../../list"
 import { toast } from "sonner"
 
-export default function OneToMany({ field, value = [], onChange, disabled, hideTitle = false }) {
+export default function OneToMany({ plugin, field, value = [], onChange, disabled, hideTitle = false }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingIndex, setEditingIndex] = useState(null)
   const [selectedRowIds, setSelectedRowIds] = useState([])
@@ -30,7 +30,7 @@ export default function OneToMany({ field, value = [], onChange, disabled, hideT
 
   const fetchMeta = async (targetMeta) => {
     try {
-      const meta = await getMetaFromTypeCode(targetMeta.typeCode)
+      const meta = await getMetaFromTypeCode(targetMeta.typeCode, plugin)
       if (meta) {
         setMetadata(meta)
       }
@@ -66,6 +66,7 @@ export default function OneToMany({ field, value = [], onChange, disabled, hideT
   // Enregistrer une ligne (Création ou Modification)
   const handleSaveItem = (itemData) => {
     const updatedList = [...safeValue]
+    //console.log('----------------------- '+itemData.seqnumber)
     if (editingIndex !== null && updatedList[editingIndex]) {
       updatedList[editingIndex] = itemData
     } else {
@@ -95,7 +96,8 @@ export default function OneToMany({ field, value = [], onChange, disabled, hideT
     try {
       if (metadata) {
         const response = await executedPostMethod(metadata.action, "create", {
-          typeCode: metadata.typeCode
+          typeCode: metadata.typeCode,
+          plugin: plugin,
         })
         const data = response.data || {}
         data.seqnumber = safeValue.length + 1
@@ -188,6 +190,7 @@ export default function OneToMany({ field, value = [], onChange, disabled, hideT
 
       {/* Modal du Formulaire d'édition dynamique */}
       <FormPageModal
+        plugin={plugin}
         isOpen={isModalOpen}
         onClose={() => {
           setIsModalOpen(false)

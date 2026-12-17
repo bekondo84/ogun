@@ -13,11 +13,11 @@ export const getMeta = async (menuid) => {
     return response.data;
 }
 
-export const getMetaFromTypeCode =  async(typecode) => {
+export const getMetaFromTypeCode =  async(typecode, plugin) => {
     const token = localStorage.getItem("erp_auth_token");
     const tenantId = localStorage.getItem("erp_tenant_id");
 
-    const response = await api.get('/api/actions/entity/meta/'+typecode, {
+    const response = await api.get('/api/actions/entity/meta/'+plugin?.id+'/'+plugin?.version+'/'+typecode, {
         headers: {
             'Authorization':'Bearer '+token,
             'X-Tenant-ID': tenantId,

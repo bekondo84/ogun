@@ -5,6 +5,7 @@ import { download } from "@/axios/DataService"
 import { MAX_FILE_SIZE, uuidFileName } from "@/utils/Utils"
 
 export default function FileUpload({ 
+  plugin,
   field, 
   value, 
   error,

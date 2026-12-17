@@ -16,7 +16,8 @@ export default function FormPagesModal({
      onSave, 
      disabled, 
      onSearch, 
-     onFindById 
+     onFindById,
+     plugin,
     }) {
   const [errors, setErrors] = useState({})
   const [editMode, setEditMode] = useState(metadata?.canCreate || metadata?.canUpdate)
@@ -54,6 +55,7 @@ export default function FormPagesModal({
         {/* Formulaire de saisie dynamique */}
         <div className="flex-1 overflow-y-auto py-4 pr-2 min-h-0 w-full">
           <DynamicForm 
+            plugin={plugin}
             schema={metadata?.editorarea} 
             values={initialData}
             errors={errors} 

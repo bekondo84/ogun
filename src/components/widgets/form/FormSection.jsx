@@ -3,6 +3,7 @@ import FormField from "./FormField"
 import { visible } from "@/utils/FormUtils"
 
 export default function FormSection({ 
+  plugin,
   metadata,
   section, 
   values, 
@@ -36,6 +37,7 @@ export default function FormSection({
       <div className={`grid grid-cols-1 ${gridClass} gap-x-12 gap-y-3`}>
         {section.fields.map((field) => visible(fields, field.visibleWhen, values) ? (
           <FormField 
+             plugin={plugin}
              key={field.fieldName} 
              metadata={metadata}
              field={field} 
@@ -49,7 +51,8 @@ export default function FormSection({
              hideTitle={hideTitle}/>
         ):null)}
         {section.sections.map((sec, idx) =>  visible(fields, sec.visibleWhen, values) ? (
-            <FormSection 
+            <FormSection
+               plugin={plugin} 
                key={idx} 
                metadata={metadata}
                section={sec} 

@@ -77,6 +77,7 @@ const toDateInputValue = (d) => {
 const parseEventDate = (val) => (val instanceof Date ? val : new Date(val));
 
 export default function CalendarPage({
+  plugin,
   meta,
   viewMode,
   setViewMode,

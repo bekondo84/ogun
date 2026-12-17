@@ -13,6 +13,7 @@ import ImageField from "./fields/imageField"
 import Combobox from "./fields/Combobox"
 
 export default function FormField({ 
+  plugin,
   field, 
   value, 
   resources,
@@ -53,14 +54,14 @@ export default function FormField({
 
     case "select":
     case "manytoone":
-      return <ManyToOne field={field} value={value} error={error} onChange={onChange}  disabled={readonly} />
+      return <ManyToOne plugin={plugin} field={field} value={value} error={error} onChange={onChange}  disabled={readonly} />
 
     case "switch":
     case "checkbox":
       return <Toggle field={field} value={value} onChange={onChange} disabled={readonly} />
 
     case "file":
-      return <FileUpload field={field} value={value} onChange={onChange} disabled={readonly} resources={resources} setResources={setResources} error={error}/>
+      return <FileUpload plugin={plugin} field={field} value={value} onChange={onChange} disabled={readonly} resources={resources} setResources={setResources} error={error}/>
 
     case "media":
       return <MediaField field={field} value={value} onChange={onChange} widthClass="w-48" heightClass="h-24" disabled={readonly} />
@@ -70,13 +71,13 @@ export default function FormField({
     
     case "manytomany":
     case "manytomanylist":
-      return <ManyToMany field={field} value={value} onChange={onChange} disabled={readonly} hideTitle={hideTitle}/>
+      return <ManyToMany plugin={plugin} field={field} value={value} onChange={onChange} disabled={readonly} hideTitle={hideTitle}/>
 
     case "onetomany":
-      return <OneToMany field={field} value={value} onChange={onChange} disabled={readonly} hideTitle={hideTitle}/>
+      return <OneToMany plugin={plugin} field={field} value={value} onChange={onChange} disabled={readonly} hideTitle={hideTitle}/>
     
     case "combobox":
-      return <Combobox  metadata={metadata} field={field} value={value} onChange={onChange} disabled={readonly} error={error}/>
+      return <Combobox  plugin={plugin}  metadata={metadata} field={field} value={value} onChange={onChange} disabled={readonly} error={error}/>
 
     default:
       return null

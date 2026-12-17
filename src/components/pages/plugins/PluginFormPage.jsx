@@ -118,7 +118,7 @@ export default function PluginFormPage({erpTemplate}) {
       return null;
   }
   // Gestion des actions de bascule
-  const onRefresh = async (sortConf, predicat, page)  => {
+  const onRefresh = async (sortConf, predicat, page, plugin)  => {
     setIsLoading(true);
 
     if (predicat !== null) {
@@ -136,7 +136,7 @@ export default function PluginFormPage({erpTemplate}) {
     //console.log('-----------------------------! '+currentPage)
     try {
       if (metadata !== null) {
-         await fetchData (pageNumer, metadata, predicat, sortrules, viewMode)    
+         await fetchData (pageNumer, metadata, predicat, sortrules, viewMode, plugin)    
       }
     } finally {
       setIsLoading(false);
@@ -156,7 +156,7 @@ export default function PluginFormPage({erpTemplate}) {
             setViewMode(targetView)
          }
             
-         await fetchData(currentPage, metadata, [], [], 'list')
+         await fetchData(currentPage, metadata, [], [], 'list', plugin)
          setSnapshotstore(store)
      } finally {
        setIsLoading(false)
@@ -173,7 +173,8 @@ export default function PluginFormPage({erpTemplate}) {
               data: record,
               plugin: null,
               class: metadata.type,
-              typeCode: metadata.typeCode
+              typeCode: metadata.typeCode,
+              plugin: plugin,
           })
           setData(response.data)
          //console.log('----------Vous avez selectionner : '+JSON.stringify(response.data))
@@ -197,7 +198,8 @@ export default function PluginFormPage({erpTemplate}) {
           setIsLoading(true)
           const response = await executedPostMethod(metadata.action, "save", {
             data: item,
-            typeCode:metadata.typeCode
+            typeCode:metadata.typeCode,
+            plugin: plugin,
           })
           //Upload resource and clean if exist
           for (var index in resources) {
@@ -224,7 +226,8 @@ export default function PluginFormPage({erpTemplate}) {
       setViewMode("view")
       setEditMode('C')
       const response = await executedPostMethod(metadata.action, "create", {
-          typeCode:metadata.typeCode
+          typeCode:metadata.typeCode,
+          plugin: plugin,
       })
       setData(response.data)
     } finally {
@@ -247,11 +250,12 @@ export default function PluginFormPage({erpTemplate}) {
               data: data,
               plugin: null,
               class: meta.type,
-              typeCode: meta.typeCode
+              typeCode: meta.typeCode,
+              plugin: plugin,
           })
           setData(response.data)
         } else {
-          await fetchData(1, meta, [], [], viewMode)
+          await fetchData(1, meta, [], [], viewMode, plugin)
         }
        //console.log('Click detected on breadcrumb  ::: '+JSON.stringify(breadcrumb.key)+'----------'+snapshotstore.length+' -----'+snapshotstore.slice(0,breadcrumb.key+1).length)
        setSnapshotstore(updateSystemSnapshaps(refreshSnapshaps(breadcrumb.key, snapshotstore), context.label, meta, data, [], viewMode))
@@ -280,12 +284,12 @@ export default function PluginFormPage({erpTemplate}) {
     
     for (var index in indexs) {
       var pos = items.map(item => item.seqnumber).indexOf(indexs[index])
-       await deleteItem (items[pos], metadata)
+       await deleteItem (items[pos], metadata, plugin)
        //selectedSeqNumber.splice(index, 1)
     }
     setSelectedIds([])
     //Refresh the list page
-    onRefresh(sortConfig, predicates, currentPage)
+    onRefresh(sortConfig, predicates, currentPage, plugin)
   }
 
   const handleOnAction = async(metadata, data, action) => {
@@ -297,12 +301,12 @@ export default function PluginFormPage({erpTemplate}) {
     }//Show the conformation dialog if requiered
 
      if (action.type == 'execute') {
-         await executeAction(metadata, action, data, setIsLoading, setData, toast, t, modal)
+         await executeAction(metadata, action, data, setIsLoading, setData, toast, t, modal, plugin)
      } else if (action.type == 'navigate') {
-         await executeNavigate(action, data, setMetadata, setEditMode, setViewMode, setAllowedViews, setSnapshotstore, updateSystemSnapshaps, snapshotstore, setData, setIsLoading, toast)
+         await executeNavigate(action, data, setMetadata, setEditMode, setViewMode, setAllowedViews, setSnapshotstore, updateSystemSnapshaps, snapshotstore, setData, setIsLoading, toast, plugin)
           setEditMode('C')
      } else if (action.type == 'modal') {
-        await executeModal(action, data, actionModal, toast)
+        await executeModal(action, data, actionModal, toast, plugin)
      } else {
          //Show modal to notify that the action type is unknow
      }
@@ -313,10 +317,10 @@ export default function PluginFormPage({erpTemplate}) {
     setIsLoading(true)
            try {
                  setSelectedIds([])
-                 const meta = await getMetaFromTypeCode(shutcut.type)
+                 const meta = await getMetaFromTypeCode(shutcut.type, plugin)
                  setMetadata(meta)
                  const targetView = meta.viewMode.split(',')[0]
-                await fetchData(1, meta, predicates, [], targetView)
+                await fetchData(1, meta, predicates, [], targetView, plugin)
                  //console.log("Changement de vue ERP : " +menuObject.viewMode)
                 setViewMode(targetView)
                 setAllowedViews(meta.viewMode)
@@ -340,14 +344,15 @@ export default function PluginFormPage({erpTemplate}) {
    * @param {*} sortConf 
    * @param {*} viewMode 
    */
-  const fetchData = async(page, meta, predicates, sortConf, viewMode) => {
+  const fetchData = async(page, meta, predicates, sortConf, viewMode, plugin) => {
        setCurrentPage(page)
       const response = await executedPostMethod(meta.action, "fetchitems", {
         startIndex:(page - 1) * meta.pageSize,
         pageSize : meta.pageSize,
         predicates : !!predicates ? predicates : [] ,
         sort:sortConf,
-        typeCode:meta.typeCode
+        typeCode:meta.typeCode,
+        plugin: plugin,
       })
       
       if (viewMode && viewMode == 'view') {
@@ -387,7 +392,7 @@ export default function PluginFormPage({erpTemplate}) {
           await loadDashboardMenu (menuObject, setDashboard, setActiveMenu, setViewMode, setAllowedViews)
         
       } else {
-          await loadMetaMenu(menuObject, setMetadata, setActiveMenu, setViewMode, setAllowedViews, setSnapshotstore, updateSystemSnapshaps, fetchData)
+          await loadMetaMenu(menuObject, setMetadata, setActiveMenu, setViewMode, setAllowedViews, setSnapshotstore, updateSystemSnapshaps, fetchData, plugin)
       }
       
     } finally {
@@ -413,6 +418,7 @@ export default function PluginFormPage({erpTemplate}) {
          class:metadata.type,
          startIndex:-1,
          pageSize : 0,
+         plugin: plugin,
     });
     setData(response.data)
   }
@@ -473,6 +479,7 @@ export default function PluginFormPage({erpTemplate}) {
                     // Sinon, on gère les listes et les formulaires qui nécessitent des métadonnées
                     viewMode == "calendar" ? (
                        <CalendarPage 
+                           plugin={plugin}
                            meta={metadata} 
                            viewMode={viewMode}
                            setViewMode={setViewMode}
@@ -481,6 +488,7 @@ export default function PluginFormPage({erpTemplate}) {
                            onAddEvent={addEvent}/>
                     ): viewMode !== "view" ? (
                         <ListFormPage
+                          plugin={plugin}
                           predicates={predicates}
                           setPredicates={setPredicates} 
                           filters={filters}
@@ -489,7 +497,7 @@ export default function PluginFormPage({erpTemplate}) {
                           setSortConfig={setSortConfig}
                           isLoading={isLoading}
                           setIsLoading={setIsLoading}
-                          items={data.data}
+                          items={data?.data}
                           metadata={metadata}
                           currentPage={currentPage}
                           setCurrentPage={setCurrentPage}
@@ -509,6 +517,7 @@ export default function PluginFormPage({erpTemplate}) {
                         />
                     ) : (
                         <FormPage 
+                          plugin={plugin}
                           metadata={metadata}
                           item={data}
                           breadcrumbs={breadcrumbs}

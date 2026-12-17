@@ -11,14 +11,14 @@ import { getDashboard, getMeta } from "@/axios/MetaService"
  * @param {*} updateSystemSnapshaps 
  * @param {*} fetchData 
  */
-export const loadMetaMenu = async(menuObject, setMetadata, setActiveMenu, setViewMode, setAllowedViews, setSnapshotstore, updateSystemSnapshaps, fetchData) => {
+export const loadMetaMenu = async(menuObject, setMetadata, setActiveMenu, setViewMode, setAllowedViews, setSnapshotstore, updateSystemSnapshaps, fetchData, plugin) => {
        const meta = await getMeta(menuObject.code)
        
       if (meta !== null) {
           const targetView = meta.viewMode.split(',')[0]
         
           setMetadata (meta)
-          await fetchData(1, meta, [], [], targetView)
+          await fetchData(1, meta, [], [], targetView, plugin)
           setActiveMenu(menuObject)
       
         //console.log("Changement de vue ERP : " +menuObject.viewMode)

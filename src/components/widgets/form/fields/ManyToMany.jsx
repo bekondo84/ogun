@@ -6,6 +6,7 @@ import { executedPostMethod } from "@/axios/DataService"
 import { useSearchMoreModal } from "../../notification/useSearchMoreModal"
 
 export default function ManyToMany({ 
+    plugin,
     field, value = [], 
     onChange, 
     disabled,
@@ -16,7 +17,7 @@ export default function ManyToMany({
   const [metadata, setMetadata] = useState(null)
   const [columns, setColumns] = useState([])
   const [sortConfig, setSortConfig] = useState({})
-  const [modal, ModalElement] = useSearchMoreModal()
+  const [modal, ModalElement] = useSearchMoreModal(plugin)
 
   const safeValue = Array.isArray(value) ? value : []
 
@@ -50,7 +51,7 @@ export default function ManyToMany({
         }
       })
     }
-    onChange?.(field, updatedList)
+    onChange?.(field, updatedList, plugin)
     setIsOpen(false)
   }
 
@@ -66,7 +67,7 @@ export default function ManyToMany({
     const updatedList = safeValue.filter(
       item => !selectedRowIds.includes(item.seqnumber ?? item.id)
     )
-    onChange?.(field, updatedList)
+    onChange?.(field, updatedList, plugin)
     setSelectedRowIds([])
   }
 
@@ -89,7 +90,8 @@ export default function ManyToMany({
         startIndex: 0,
         pageSize: size,
         typeCode: meta.typeCode,
-        predicates: predicates
+        predicates: predicates,
+        plugin: plugin,
       })
       return response.data
     }
@@ -107,7 +109,8 @@ export default function ManyToMany({
         data: inputValue,
         onSelect: handleSelect,
         isSelectable: true,
-        onSave: handleSubmit
+        onSave: handleSubmit,
+        plugin: plugin,
       })
 
       if (result) {

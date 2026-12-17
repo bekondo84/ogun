@@ -10,6 +10,7 @@ import { executeAction, executeDraggedAction } from "@/utils/ActionUtils"
 import KanbanBoard from "../kaban/KanbanBoard"
 
 export default function ListDataModule({
+  plugin,
   predicates,
   setPredicates,
   filters,
@@ -48,7 +49,7 @@ export default function ListDataModule({
 
   useEffect(() => {
       setColumns(metadata.listView.columns);
-      loadColumnsSettings(metadata, setColumns, setIsLoading);
+      loadColumnsSettings(metadata, setColumns, setIsLoading, plugin);
 
       if (metadata.listView.actions) {
         const actionObj = metadata.listView.actions;
@@ -83,13 +84,13 @@ export default function ListDataModule({
       direction = "desc"
     }
     setSortConfig({ key: columnKey, direction })
-    onRefresh({ key: columnKey, direction }, null, null)
+    onRefresh({ key: columnKey, direction }, null, null, plugin)
   }
 
   const handlePageChange = (page) => {
         //console.log('Handle page change event --------- '+page)
         //setCurrentPage(page)
-        onRefresh(null, null, page)
+        onRefresh(null, null, page, plugin)
   }
 
   const handleOnAction = async(meta, data, action) => {
@@ -100,7 +101,8 @@ export default function ListDataModule({
                 message: t('unauthorize_action_message'),
                 variant: "warning",
                 confirmText: t('close_btn'),
-                showCancel: false // Masque le bouton annuler (style simple alerte OK)
+                showCancel: false, // Masque le bouton annuler (style simple alerte OK)
+                plugin: plugin,
               });
               return
     }
@@ -110,7 +112,7 @@ export default function ListDataModule({
     }//Show the conformation dialog if requiered
     setIsLoading(true)
     try {
-       await executeAction(meta, action, data, setIsLoading, null, toast, t, modal);
+       await executeAction(meta, action, data, setIsLoading, null, toast, t, modal, plugin);
     } finally {
        setIsLoading(false)
     }
@@ -140,7 +142,7 @@ export default function ListDataModule({
     }//Show the conformation dialog if requiered
     setIsLoading(true)
     try {
-       await executeDraggedAction(metadata, action, item, column.code, setIsLoading, null, toast, t, modal);
+       await executeDraggedAction(metadata, action, item, column.code, setIsLoading, null, toast, t, modal, plugin);
     } finally {
        setIsLoading(false)
     }
