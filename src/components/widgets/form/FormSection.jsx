@@ -38,12 +38,12 @@ export default function FormSection({
         {section.fields.map((field) => visible(fields, field.visibleWhen, values) ? (
           <FormField 
              plugin={plugin}
-             key={field.fieldName} 
+             key={field?.fieldName} 
              metadata={metadata}
              field={field} 
              resources={resources}
              setResources={setResources}
-             value={values[field.fieldName]} 
+             value={values ? values[field.fieldName] : null} 
              error={errors}
              onChange={onChange} 
              disabled={disabled} 

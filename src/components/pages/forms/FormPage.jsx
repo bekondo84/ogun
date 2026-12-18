@@ -64,7 +64,7 @@ useEffect(() => {
     
   }, [metadata])
 
-  const handleFieldChange = async(field, value, plugin) => {
+  const handleFieldChange = async(field, value) => {
     setFormValues(prev => ({ ...prev, [field?.fieldName]: value }))
     
     if (errors[field?.fieldName]) {

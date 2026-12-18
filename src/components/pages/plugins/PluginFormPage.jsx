@@ -118,7 +118,7 @@ export default function PluginFormPage({erpTemplate}) {
       return null;
   }
   // Gestion des actions de bascule
-  const onRefresh = async (sortConf, predicat, page, plugin)  => {
+  const onRefresh = async (sortConf, predicat, page)  => {
     setIsLoading(true);
 
     if (predicat !== null) {
