@@ -88,9 +88,9 @@ export default function ListDataModule({
   }
 
   const handlePageChange = (page) => {
-        //console.log('Handle page change event --------- '+page)
+        //console.log('Handle page change event --------- '+JSON.stringify(predicates))
         //setCurrentPage(page)
-        onRefresh(null, null, page, plugin)
+        onRefresh(sortConfig, predicates, page, plugin)
   }
 
   const handleOnAction = async(meta, data, action) => {

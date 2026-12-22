@@ -313,7 +313,7 @@ export default function PluginFormPage({erpTemplate}) {
   }
 
   const handleShutcutAction = async(shutcut, predicates)  => {
-           //console.log ('PluginFormPage.handleShutcutAction -------------------- '+JSON.stringify(predicates))
+   // console.log ('PluginFormPage.handleShutcutAction -------------------- '+JSON.stringify(predicates))
     setIsLoading(true)
            try {
                  setSelectedIds([])
@@ -322,6 +322,7 @@ export default function PluginFormPage({erpTemplate}) {
                  const targetView = meta.viewMode.split(',')[0]
                 await fetchData(1, meta, predicates, [], targetView, plugin)
                  //console.log("Changement de vue ERP : " +menuObject.viewMode)
+                 setPredicates(predicates)
                 setViewMode(targetView)
                 setAllowedViews(meta.viewMode)
                 if (targetView === "list") {
