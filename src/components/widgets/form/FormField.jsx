@@ -30,6 +30,7 @@ export default function FormField({
   }, [field, value]) */
 
   const readonly = disabled || editMode == 'V' || editMode==='C' && !field?.editable || editMode == 'U' && !field?.updatable
+ // console.log('-******************************************* / '+JSON.stringify(readonly)+" ----- "+field.fieldName+' ------'+editMode+' ---------- '+field?.editable+'--------'+field?.updatable)
   switch (field.widget) {
     case "text":
     case "number":    

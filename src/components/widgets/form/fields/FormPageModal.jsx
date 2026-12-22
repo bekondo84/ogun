@@ -14,13 +14,13 @@ export default function FormPagesModal({
      formData, 
      setFormData, 
      onSave, 
+     editMode,
      disabled, 
      onSearch, 
      onFindById,
      plugin,
     }) {
   const [errors, setErrors] = useState({})
-  const [editMode, setEditMode] = useState(metadata?.canCreate || metadata?.canUpdate)
   const {t, i18n} = useTranslation()
 
   // Réinitialiser le formulaire à chaque ouverture/changement de mode

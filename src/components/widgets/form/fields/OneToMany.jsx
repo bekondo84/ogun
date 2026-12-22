@@ -16,6 +16,7 @@ export default function OneToMany({ plugin, field, value = [], onChange, disable
   const [metadata, setMetadata] = useState(null)
   const [columns, setColumns] = useState([])
   const [sortConfig, setSortConfig] = useState({})
+  const [editMode, setEditMode] = useState()
 
   const safeValue = Array.isArray(value) ? value : []
 
@@ -42,7 +43,7 @@ export default function OneToMany({ plugin, field, value = [], onChange, disable
   const onSearch = () => {}
 
   // Ouverture d'une ligne en édition (supporte l'objet ligne ou son seqnumber)
-  const handleSelectRow = (rowOrId) => {
+  const handleSelectRow = (rowOrId, editMode) => {
     const targetRow =
       typeof rowOrId === "object" && rowOrId !== null
         ? rowOrId
@@ -51,9 +52,10 @@ export default function OneToMany({ plugin, field, value = [], onChange, disable
     if (!targetRow) return
 
     const idx = safeValue.findIndex(item => item.seqnumber === targetRow.seqnumber)
+     setEditMode(editMode)
     setFormData(targetRow)
     setEditingIndex(idx >= 0 ? idx : null)
-    setIsModalOpen(true)
+    setIsModalOpen(true)   
   }
 
   const handleSort = (columnKey) => {
@@ -105,6 +107,7 @@ export default function OneToMany({ plugin, field, value = [], onChange, disable
       } else {
         setFormData({ seqnumber: safeValue.length + 1 })
       }
+      setEditMode('C')
       setEditingIndex(null)
       setIsModalOpen(true)
     } catch (error) {
@@ -183,7 +186,7 @@ export default function OneToMany({ plugin, field, value = [], onChange, disable
               prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
             )
           }
-          onRowClick={(rowOrId) => handleSelectRow(rowOrId)}
+          onRowClick={(rowOrId) => handleSelectRow(rowOrId, 'U')}
           onlineEditable={true}
         />
       </div>
@@ -196,6 +199,7 @@ export default function OneToMany({ plugin, field, value = [], onChange, disable
           setIsModalOpen(false)
           setEditingIndex(null)
         }}
+        editMode={editMode}
         metadata={metadata}
         initialData={formData}
         formData={formData}
