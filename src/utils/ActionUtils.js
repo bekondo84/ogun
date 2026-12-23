@@ -10,9 +10,33 @@ export const executeModal = async (
       toast,
       plugin
 ) => {
+    const operationType = action?.operation
+
+    await executeCreateAndEditActionOperation(action, data, modal, toast, plugin, operationType);
+}
+
+/**
+ * Use action
+ * @param {*} action 
+ * @param {*} data 
+ * @param {*} modal 
+ * @param {*} toast 
+ * @param {*} plugin 
+ */
+const executeCreateAndEditActionOperation = async (
+      action,
+      data,
+      modal, 
+      toast,
+      plugin,
+      oprtationType
+) => {
+   // console.log('----------------------------- '+oprtationType)
         const meta = await getMetaFromTypeCode(action.typeCode, plugin)
         //Create Empty entity 
-        const response = await executedPostMethod(meta.action, "create", {
+        const actionName = oprtationType == 'create' ? meta.action : action.action;
+        const methodName = oprtationType == 'create' ? 'create' : action.method
+        const response = await executedPostMethod(actionName, methodName, {
                   typeCode:meta.typeCode,
                   class: meta.type,
                   data: data,
@@ -21,10 +45,11 @@ export const executeModal = async (
     //console.log ('ActionUtils.executeModal ....................... '+JSON.stringify(response.data))
        if (response && response.data) {
             await modal({
-                metadata: meta, formData: response.data, toast
+                metadata: meta, formData: response.data, toast:toast, viewMode: action.viewMode, plugin: plugin, operationType: oprtationType
             })
         }
 }
+
 /**
  * 
  * @param {*} action 

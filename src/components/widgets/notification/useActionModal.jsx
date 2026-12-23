@@ -7,6 +7,9 @@ export function useActionModal() {
         metadata : null,
         formData : null,
         toast : null,
+        viewMode: null,
+        plugin: null,
+        operationType: null,
         resolveFn: null,
     });
 
@@ -17,6 +20,9 @@ export function useActionModal() {
             metadata: options.metadata,
             formData: options.formData,
             toast : options.toast,
+            viewMode: options.viewMode,
+            plugin:options.plugin,
+            operationType:options.operationType,
             disabled: options.disabled
           });
      });
@@ -41,6 +47,9 @@ export function useActionModal() {
         toast={modalState.toast}
         onClose={handleCancel}
         onSave={handleSave}
+        viewMode={modalState.viewMode}
+        plugin={modalState.plugin}
+        operationType={modalState.operationType}
      >
         {modalState.children}
      </ActionModal>
