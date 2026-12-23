@@ -10,7 +10,7 @@ export const executeModal = async (
       toast,
       plugin
 ) => {
-        const meta = await getMetaFromTypeCode(action.typeCode)
+        const meta = await getMetaFromTypeCode(action.typeCode, plugin)
         //Create Empty entity 
         const response = await executedPostMethod(meta.action, "create", {
                   typeCode:meta.typeCode,

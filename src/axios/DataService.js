@@ -147,7 +147,7 @@ export async function combovalues (typeCode, field, plugin) {
     const token = localStorage.getItem("erp_auth_token");
     const tenantId = localStorage.getItem("erp_tenant_id");
 
-    const response = await api.get(`/api/i18n/values?typecode=${typeCode}&field=${field.fieldName}`, {
+    const response = await api.get(`/api/i18n/values/${plugin?.id}/${plugin?.version}?typecode=${typeCode}&field=${field.fieldName}`, {
         headers: {
                      'Authorization':'Bearer '+token,
                      'X-Tenant-ID': tenantId,
