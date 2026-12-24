@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { loadColumnsSettings } from "@/utils/FormUtils"
 import { executeAction, executeDraggedAction } from "@/utils/ActionUtils"
 import KanbanBoard from "../kaban/KanbanBoard"
+import { ExportModal } from "@/components/widgets/modal/ExportModal"
 
 export default function ListDataModule({
   plugin,
@@ -46,6 +47,8 @@ export default function ListDataModule({
   // MÉTA-DONNÉES DU TABLEAU (Mise à jour : Ajout du paramètre sortable)
   //const columns = 
   const [actions, setActions] = useState([]); //actions = [...metadata.listView.actions]
+  const [exportOpen, setExportOpen] = useState(false)
+   
 
   useEffect(() => {
       setColumns(metadata.listView.columns);
@@ -95,7 +98,7 @@ export default function ListDataModule({
 
   const handleOnAction = async(meta, data, action) => {
 
-    if (action.type !== 'execute') {
+    if (action.type !== 'execute' && action.type !== 'export') {
             await modal({
                 title: t('unauthorize_action'),
                 message: t('unauthorize_action_message'),
@@ -112,7 +115,11 @@ export default function ListDataModule({
     }//Show the conformation dialog if requiered
     setIsLoading(true)
     try {
-       await executeAction(meta, action, data, setIsLoading, null, toast, t, modal, plugin);
+      if (action.type === 'execute') {
+        await executeAction(meta, action, data, setIsLoading, null, toast, t, modal, plugin);
+      } else if (action.type === 'export') {
+            setExportOpen(true)
+      }
     } finally {
        setIsLoading(false)
     }
@@ -209,6 +216,12 @@ export default function ListDataModule({
         )}
       </main>
       {ModalElement}
+       <ExportModal
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                metadata={metadata}
+                onExport={() => console.log('Export')}
+              />
     </div>
   )
 }

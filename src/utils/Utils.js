@@ -235,4 +235,38 @@ export const refresh = (fecthFn, interval) => {
         return () => clearInterval(intervalId)
     }
 }
+/**
+ * 
+ * @param {*} columns 
+ * @param {*} prefix 
+ * @returns 
+ */
+export const getExportFields = (columns, prefix = "") => {
+  const exportFields = []
 
+  if (!Array.isArray(columns)) {
+    return exportFields
+  }
+
+  for (const col of columns) {
+    if (!col) continue
+
+    const nestedColumns = col.meta?.listView?.columns
+
+    if (!Array.isArray(nestedColumns) || nestedColumns.length === 0) {
+      const key = prefix ? `${prefix}.${col.fieldName}` : col.fieldName
+      exportFields.push({
+        key,
+        label: col.label ?? col.fieldName,
+        requiredForImport: col.mandatory === true,
+        defaultSelected:false,
+        ...(prefix ? { group: prefix } : {}),
+      })
+    } else {
+      const nextPrefix = prefix ? `${prefix}.${col.fieldName}` : col.fieldName
+      exportFields.push(...getExportFields(nestedColumns, nextPrefix))
+    }
+  }
+
+  return exportFields
+}

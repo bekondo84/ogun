@@ -61,9 +61,10 @@ export default function PluginFormPage({erpTemplate}) {
   const [appsigle, setAppSigle] = useState('')
   const [plugin, setPlugin] = useState(null)
   const [events, setEvents] = useState([])
-  
+    
   const {t, i18n} = useTranslation()
 
+  
   const addEvent = (event) => {
        const store = [...events];
        store.push(event)
@@ -307,8 +308,9 @@ export default function PluginFormPage({erpTemplate}) {
           setEditMode('C')
      } else if (action.type == 'modal') {
         await executeModal(action, data, actionModal, toast, plugin)
-     } else {
+     } else if (action.type == 'export') {
          //Show modal to notify that the action type is unknow
+         setExportOpen(true)
      }
   }
 
@@ -537,7 +539,7 @@ export default function PluginFormPage({erpTemplate}) {
                 ) : null}
 
             </div>
-            {ModalElement}  {ActionModalElement}
+            {ModalElement}  {ActionModalElement}           
           </div>
         </main>
 
