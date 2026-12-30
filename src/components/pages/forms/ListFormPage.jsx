@@ -3,12 +3,13 @@ import { DataControls, TableView, KanbanView } from "@/components/widgets/list"
 import TableSkeleton from "@/components/widgets/list/TableSkeleton"
 import { useOdooModal } from "@/components/widgets/notification/useOdooModal"
 import { useTranslation } from "react-i18next"
-import { executedPostMethod } from "@/axios/DataService"
+import { executedPostMethod, exportData } from "@/axios/DataService"
 import { toast } from "sonner"
 import { loadColumnsSettings } from "@/utils/FormUtils"
 import { executeAction, executeDraggedAction } from "@/utils/ActionUtils"
 import KanbanBoard from "../kaban/KanbanBoard"
 import { ExportModal } from "@/components/widgets/modal/ExportModal"
+import { ImportModal } from "@/components/widgets/modal/ImportModal"
 
 export default function ListDataModule({
   plugin,
@@ -48,12 +49,14 @@ export default function ListDataModule({
   //const columns = 
   const [actions, setActions] = useState([]); //actions = [...metadata.listView.actions]
   const [exportOpen, setExportOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+  const [action, setAction] = useState(null)
    
 
   useEffect(() => {
       setColumns(metadata.listView.columns);
       loadColumnsSettings(metadata, setColumns, setIsLoading, plugin);
-
+       setActions([])
       if (metadata.listView.actions) {
         const actionObj = metadata.listView.actions;
         setActions(actionObj.actions)
@@ -97,8 +100,8 @@ export default function ListDataModule({
   }
 
   const handleOnAction = async(meta, data, action) => {
-
-    if (action.type !== 'execute' && action.type !== 'export') {
+    console.log('----------------------------'+['execute', 'import', 'export'].includes(action.type))
+    if (!['execute', 'import', 'export'].includes(action.type)) {
             await modal({
                 title: t('unauthorize_action'),
                 message: t('unauthorize_action_message'),
@@ -116,16 +119,46 @@ export default function ListDataModule({
     setIsLoading(true)
     try {
       if (action.type === 'execute') {
+        setAction(action);
         await executeAction(meta, action, data, setIsLoading, null, toast, t, modal, plugin);
       } else if (action.type === 'export') {
+            setAction(action);
             setExportOpen(true)
+      } else if (action.type === 'import') {
+          setAction(action);
+          setImportOpen(true)
       }
     } finally {
        setIsLoading(false)
-    }
-    
-    
+    }   
   }
+
+  /**
+   * 
+   * @param {*} template 
+   * @param {*} action 
+   */
+  const handleOnExportAction = async (template, action) => {    
+      const objectUrl = await exportData(template, action, plugin, metadata, sortConfig, predicates)
+      if (!objectUrl) return
+
+      const format = template?.format || "xlsx"
+      const safeTitle = (metadata?.listViewTitle || "export")
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, "_")
+
+      const link = document.createElement("a")
+      link.href = objectUrl
+      link.download = `${safeTitle}.${format}`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+
+      // Laisse le navigateur démarrer le téléchargement avant de révoquer l'URL
+      setTimeout(() => {
+        window.URL.revokeObjectURL(objectUrl)
+      }, 1000)
+}
 
   /**
    * Handle drag and drop event
@@ -220,8 +253,17 @@ export default function ListDataModule({
                 open={exportOpen}
                 onClose={() => setExportOpen(false)}
                 metadata={metadata}
-                onExport={() => console.log('Export')}
+                plugin={plugin}
+                action={action}
+                onExport={handleOnExportAction}
               />
+      <ImportModal 
+         open={importOpen}
+         metadata={metadata}
+         plugin={plugin}
+         action={action}
+         onImportSuccess={() => console.log('import success ............')}
+      />
     </div>
   )
 }

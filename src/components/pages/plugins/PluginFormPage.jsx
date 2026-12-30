@@ -46,7 +46,7 @@ export default function PluginFormPage({erpTemplate}) {
   const [searchConfig, setSearchConfig] = useState({})
   const [predicates, setPredicates] = useState([])
   const [filters, setFilters] = useState([]) //Save filters
-  const [sortConfig, setSortConfig] = useState({})
+  const [sortConfig, setSortConfig] = useState([])
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
   const [viewMode, setViewMode] = useState("list")
@@ -383,8 +383,8 @@ export default function PluginFormPage({erpTemplate}) {
       if (!menuObject) return
       
       //Inti searchConfig, predicates et sortConfig elements
-      setSearchConfig({})
-      setSortConfig({})
+      setSearchConfig([])
+      setSortConfig([])
       setPredicates([])
       setSelectedIds([])
       

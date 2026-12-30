@@ -197,7 +197,120 @@ export async function getSystemStatus () {
     return response.data;
 }
 
+/**
+ * 
+ * @param {*} meta 
+ * @returns 
+ */
 export async function getNewInstance(meta) {
     const response = await executedPostMethod (meta.action, 'create', {typeCode: meta.typeCode});
     return response.data;
+}
+
+/**
+ * 
+ * @param {*} template 
+ * @returns 
+ */
+export async function saveExportTemplate(template, plugin, meta) {
+     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+    const data = {
+        data: template,
+        plugin: plugin,
+        typeCode: meta.typeCode,
+    }
+   const response = await api.post('/api/export/save', data, {
+           headers: {
+                     'Authorization':'Bearer '+token,
+                     'X-Tenant-ID': tenantId,
+                }
+   });
+   return response.data;
+}
+
+/**
+ * 
+ * @param {*} plugin 
+ * @param {*} meta 
+ * @returns 
+ */
+export async function getExportTemplates(plugin, meta) {
+    const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+    const data = {
+        data: null,
+        plugin: plugin,
+        typeCode: meta.typeCode,
+    }
+    const response = await api.post('/api/export/fetch', data, {
+           headers: {
+                     'Authorization':'Bearer '+token,
+                     'X-Tenant-ID': tenantId,
+                }
+   });
+   return response.data;
+}
+
+/**
+ * 
+ * @param {*} id 
+ * @param {*} plugin 
+ * @param {*} meta 
+ * @returns 
+ */
+export async function deleteExportTemplate(id, plugin, meta) {
+     const token = localStorage.getItem("erp_auth_token");
+    const tenantId = localStorage.getItem("erp_tenant_id");
+    const data = {
+        data: id,
+        plugin: plugin,
+        typeCode: meta.typeCode,
+    }
+    const response = await api.post('/api/export/delete', data, {
+           headers: {
+                     'Authorization':'Bearer '+token,
+                     'X-Tenant-ID': tenantId,
+                }
+   });
+   return response.data;
+}
+/**
+ * 
+ * @param {*} template 
+ * @param {*} action 
+ * @param {*} plugin 
+ * @param {*} meta 
+ * @param {*} sortConf 
+ * @param {*} predicates 
+ * @returns 
+ */
+export async function exportData(template, action, plugin, meta, sortConf, predicates) {
+  const token = localStorage.getItem("erp_auth_token");
+  const tenantId = localStorage.getItem("erp_tenant_id");
+console.log('-------------------- '+JSON.stringify(template))
+console.log('-------------------- '+JSON.stringify(action))
+console.log('-------------------- '+JSON.stringify(meta))
+  const data = {
+    predicates: predicates ?? [],
+    sort: sortConf,
+    typeCode: meta.typeCode,
+    plugin:plugin,
+    template: template, // si besoin côté serveur
+  };
+
+  const response = await api.post(
+    `/api/actions/export/${action.action}/${action.method}`,
+    data,
+    {
+      responseType: "blob",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "X-Tenant-ID": tenantId,
+      },
+    }
+  );
+
+  return URL.createObjectURL(response.data);
 }
